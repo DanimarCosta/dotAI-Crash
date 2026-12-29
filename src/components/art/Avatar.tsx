@@ -1,0 +1,105 @@
+import type { ReactNode } from 'react'
+import { CHARACTERS, type CharacterId } from '../../data/characters'
+import { INK } from './iso'
+
+const S = { stroke: INK, strokeWidth: 3.5, strokeLinejoin: 'round', strokeLinecap: 'round' } as const
+
+interface Look {
+  skin: string
+  body: string
+  /** Desenhado atrás da cabeça. */
+  back?: ReactNode
+  hair: ReactNode
+  face: ReactNode
+  outfit?: ReactNode
+}
+
+const Eyes = ({ y = 33, r = 2.6 }: { y?: number; r?: number }) => (
+  <g fill={INK}>
+    <circle cx={25} cy={y} r={r} />
+    <circle cx={39} cy={y} r={r} />
+  </g>
+)
+const Glasses = ({ dark }: { dark?: boolean }) => (
+  <g {...S} strokeWidth={3} fill={dark ? INK : '#ffffffb0'}>
+    <rect x={18.5} y={28} width={11.5} height={9.5} rx={2} />
+    <rect x={34} y={28} width={11.5} height={9.5} rx={2} />
+    <path d="M30 32h4" />
+  </g>
+)
+const Mouth = ({ d }: { d: string }) => <path d={d} fill="none" {...S} strokeWidth={3} />
+
+const LOOKS: Record<CharacterId, Look> = {
+  voce: {
+    skin: '#c98a5b',
+    body: '#fff',
+    hair: <path d="M15 27v-9q0 -7 7 -7h20q7 0 7 7v9l-5 -6H22z" fill="#3a2418" {...S} />,
+    face: <><Eyes /><Mouth d="M26 41q6 5 12 0" /></>,
+    outfit: <><path d="M24 50l8 9l8 -9" fill="none" stroke="#3b82f6" strokeWidth={3} /><rect x={27} y={56} width={10} height={8} fill="#ffcb2e" {...S} strokeWidth={2.5} /></>,
+  },
+  couro: {
+    skin: '#eec39a',
+    body: '#2f2b40',
+    hair: <path d="M15 25v-7q0 -8 8 -8h18q8 0 8 8v7l-4 -7H19z" fill="#d5d8e0" {...S} />,
+    face: <><Glasses /><Mouth d="M25 42q8 4 13 -1" /></>,
+    outfit: <><path d="M20 50l12 12l12 -12l7 4l-10 12H23L13 54z" fill="#625d7d" {...S} strokeWidth={3} /><path d="M32 60v6" stroke="#d9dce6" strokeWidth={3} /></>,
+  },
+  sammy: {
+    skin: '#f6d0ae',
+    body: '#36a9a8',
+    hair: <path d="M14 27q-1 -17 12 -17q3 -4 9 -1q15 -1 15 18l-5 -7l-6 3l-5 -5l-7 5l-6 -3z" fill="#7d5231" {...S} />,
+    face: <><circle cx={25} cy={33} r={5} fill="#fff" /><circle cx={39} cy={33} r={5} fill="#fff" /><Eyes r={2.8} /><Mouth d="M28 42h8" /></>,
+  },
+  leo: {
+    skin: '#e0a878',
+    body: '#1f1b2e',
+    hair: <path d="M16 23v-5q0 -7 7 -7h18q7 0 7 7v5l-4 -5H20z" fill="#4d3526" {...S} />,
+    face: <><Eyes y={31} /><path d="M22 38h20v6q-10 7 -20 0z" fill="#efe6da" {...S} strokeWidth={2.5} /><Mouth d="M28 41h8" /></>,
+  },
+  masa: {
+    skin: '#f3cb9f',
+    body: '#34508c',
+    hair: <path d="M15 31v-9q1 -5 5 -7M49 31v-9q-1 -5 -5 -7" fill="none" stroke="#aeb4c0" strokeWidth={6} strokeLinecap="round" />,
+    face: <><path d="M21 33q4 -5 8 0M35 33q4 -5 8 0" fill="none" {...S} strokeWidth={3} /><path d="M24 39h16q-1 8 -8 8t-8 -8z" fill="#fff" {...S} strokeWidth={2.5} /></>,
+    outfit: <path d="M29 50h6l3 14H26z" fill="#ff4242" {...S} strokeWidth={2.5} />,
+  },
+  urso: {
+    skin: '#e6b995',
+    body: '#7a5233',
+    back: <g fill="#8a5d3a" {...S}><circle cx={17} cy={13} r={7} /><circle cx={47} cy={13} r={7} /></g>,
+    hair: <path d="M14 28q-2 -20 18 -20t18 20l-6 -9H20z" fill="#8a5d3a" {...S} />,
+    face: <><path d="M19 25l9 3M45 25l-9 3" {...S} /><circle cx={25} cy={33} r={5} fill="#fff" {...S} strokeWidth={2.5} /><circle cx={39} cy={33} r={5} fill="#fff" {...S} strokeWidth={2.5} /><Eyes r={1.8} /><ellipse cx={32} cy={43} rx={6} ry={4} fill="#7c1f2b" {...S} strokeWidth={2.5} /></>,
+  },
+  geronimo: {
+    skin: '#d8d2cb',
+    body: '#7d8494',
+    hair: <path d="M15 25v-6q0 -8 8 -8h18q8 0 8 8v6l-3 -6H18z" fill="#f0f1f4" {...S} />,
+    face: <><Glasses /><g fill={INK}><circle cx={24.5} cy={33} r={1.6} /><circle cx={40} cy={33} r={1.6} /></g><Mouth d="M26 43h12" /></>,
+    outfit: <path d="M29 50h6l2 14H27z" fill="#4c5261" {...S} strokeWidth={2.5} />,
+  },
+}
+
+/** Bonequinho de bloco, do peito para cima, em um quadro 64×64. */
+export function Bust({ id, dark }: { id: CharacterId; dark?: boolean }) {
+  const look = LOOKS[id]
+  return (
+    <g>
+      <path d="M8 68v-8q0 -9 9 -9h30q9 0 9 9v8z" fill={look.body} {...S} />
+      {look.outfit}
+      {look.back}
+      <rect x={16} y={14} width={32} height={35} rx={7} fill={look.skin} {...S} />
+      {look.face}
+      {dark && <Glasses dark />}
+      {look.hair}
+    </g>
+  )
+}
+
+export function Avatar({ id, className }: { id: CharacterId; className?: string }) {
+  return (
+    <svg viewBox="0 0 64 64" className={className} aria-hidden="true">
+      <rect width={64} height={64} fill={CHARACTERS[id].color} />
+      <Bust id={id} />
+    </svg>
+  )
+}
