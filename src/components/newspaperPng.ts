@@ -1,10 +1,11 @@
 import { NEWSPAPER, type EndingText } from '../data/endings'
 
 export interface CoverData {
-  text: EndingText
+  text: Omit<EndingText, 'briefs'>
   stats: [string, string][]
   date: string
-  art: SVGSVGElement
+  /** Ilustração em SVG ou foto da cidade em data URL. */
+  art: SVGSVGElement | string
 }
 
 const W = 1080
@@ -26,13 +27,17 @@ function wrap(g: CanvasRenderingContext2D, text: string, width: number): string[
   return line ? [...lines, line] : lines
 }
 
-async function rasterize(svg: SVGSVGElement): Promise<HTMLImageElement> {
-  const clone = svg.cloneNode(true) as SVGSVGElement
-  clone.removeAttribute('class')
+async function rasterize(art: SVGSVGElement | string): Promise<HTMLImageElement> {
   const image = new Image()
-  image.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(new XMLSerializer().serializeToString(clone))}`
+  image.src = typeof art === 'string' ? art : svgUrl(art)
   await image.decode()
   return image
+}
+
+function svgUrl(svg: SVGSVGElement) {
+  const clone = svg.cloneNode(true) as SVGSVGElement
+  clone.removeAttribute('class')
+  return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(new XMLSerializer().serializeToString(clone))}`
 }
 
 /** Desenha a capa em 1080×1350 (formato retrato de rede social). */

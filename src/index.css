@@ -225,6 +225,15 @@
   animation: jumpy 0.35s ease-in-out infinite;
 }
 
+/* Letreiro da bolsa: a duração vem do tamanho do texto. */
+@keyframes ticker {
+  from { transform: translateX(100vw); }
+  to { transform: translateX(-100%); }
+}
+.ticker {
+  animation: ticker 14s linear both;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .shaking,
   .shaking-hard,

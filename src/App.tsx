@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { lazy, Suspense, useState } from 'react'
 import { ConfettiCanvas } from './components/Confetti'
 import { GameScreen } from './components/GameScreen'
 import { LemonadeIntro } from './components/LemonadeIntro'
@@ -8,7 +8,11 @@ import { Game } from './engine/game'
 import { loadRecords, saveResult } from './engine/storage'
 import type { GameState } from './engine/types'
 
+/** O 3D pesa mais, então só carrega quando é usado. */
+const StoryGame = lazy(() => import('./components/story/StoryGame'))
+
 type Phase =
+  | { name: 'cidade' }
   | { name: 'start' }
   | { name: 'lemonade' }
   | { name: 'game'; game: Game }
@@ -22,7 +26,7 @@ function newGame(): Phase {
 }
 
 export function App() {
-  const [phase, setPhase] = useState<Phase>({ name: 'start' })
+  const [phase, setPhase] = useState<Phase>({ name: 'cidade' })
   const [records, setRecords] = useState(loadRecords)
 
   const finish = (final: GameState) => {
@@ -33,7 +37,12 @@ export function App() {
 
   return (
     <>
-      {phase.name === 'start' && <StartScreen records={records} onStart={() => setPhase({ name: 'lemonade' })} />}
+      {phase.name === 'cidade' && (
+        <Suspense fallback={<p className="grid h-dvh place-items-center font-display text-3xl">Abrindo o pregão…</p>}>
+          <StoryGame onArcade={() => setPhase({ name: 'start' })} />
+        </Suspense>
+      )}
+      {phase.name === 'start' && <StartScreen records={records} onBack={() => setPhase({ name: 'cidade' })} onStart={() => setPhase({ name: 'lemonade' })} />}
       {phase.name === 'lemonade' && <LemonadeIntro onDone={() => setPhase(newGame())} />}
       {phase.name === 'game' && <GameScreen key="game" game={phase.game} onOver={finish} />}
       {phase.name === 'ending' && (

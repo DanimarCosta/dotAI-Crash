@@ -47,7 +47,7 @@ interface Tone {
   vol?: number
 }
 
-function tone({ freq, to, type = 'square', at = 0, dur = 0.12, vol = 0.25 }: Tone) {
+export function tone({ freq, to, type = 'square', at = 0, dur = 0.12, vol = 0.25 }: Tone) {
   const a = audio()
   if (!a) return
   const t = a.ctx.currentTime + at
@@ -64,7 +64,7 @@ function tone({ freq, to, type = 'square', at = 0, dur = 0.12, vol = 0.25 }: Ton
   osc.stop(t + dur + 0.02)
 }
 
-function hiss({ from, to, at = 0, dur, vol }: { from: number; to: number; at?: number; dur: number; vol: number }) {
+export function hiss({ from, to, at = 0, dur, vol }: { from: number; to: number; at?: number; dur: number; vol: number }) {
   const a = audio()
   if (!a || !noise) return
   const t = a.ctx.currentTime + at
@@ -168,6 +168,20 @@ export const sfx = {
   thud(at = 0) {
     tone({ freq: 120, to: 34, type: 'sine', at, dur: 0.3, vol: 0.7 })
     hiss({ from: 900, to: 100, at, dur: 0.3, vol: 0.5 })
+  },
+  /** Sílaba sintetizada: cada personagem fala em um tom. */
+  babble(pitch: number) {
+    const f = pitch * (0.88 + Math.random() * 0.3)
+    tone({ freq: f, to: f * (0.85 + Math.random() * 0.25), type: 'triangle', dur: 0.06, vol: 0.2 })
+  },
+  step() {
+    hiss({ from: 700, to: 200, dur: 0.05, vol: 0.09 })
+  },
+  whoosh() {
+    hiss({ from: 300, to: 2600, dur: 0.25, vol: 0.2 })
+  },
+  page() {
+    hiss({ from: 5200, to: 1800, dur: 0.12, vol: 0.16 })
   },
   diamond() {
     for (let i = 0; i < 14; i++) tone({ freq: note(i, 523.25), type: 'sine', at: i * 0.07, dur: 0.6, vol: 0.16 })

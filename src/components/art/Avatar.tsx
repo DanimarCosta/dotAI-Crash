@@ -77,6 +77,42 @@ const LOOKS: Record<CharacterId, Look> = {
     face: <><Glasses /><g fill={INK}><circle cx={24.5} cy={33} r={1.6} /><circle cx={40} cy={33} r={1.6} /></g><Mouth d="M26 43h12" /></>,
     outfit: <path d="M29 50h6l2 14H27z" fill="#4c5261" {...S} strokeWidth={2.5} />,
   },
+  dante: {
+    skin: '#e3ad82',
+    body: '#22335e',
+    hair: <path d="M14 26q-2 -17 13 -18q20 -3 23 11l-1 7l-4 -8q-14 2 -22 -2q-4 3 -5 10z" fill="#2a1c17" {...S} />,
+    face: <><path d="M20 28q5 -3 9 0M35 28q5 -3 9 0" fill="none" {...S} strokeWidth={2.5} /><Eyes y={33} /><path d="M23 40q9 2 18 -1q-1 8 -9 8t-9 -7z" fill="#fff" {...S} strokeWidth={2.5} /></>,
+    outfit: <><path d="M22 50l10 13l10 -13z" fill="#fff" {...S} strokeWidth={2.5} /><path d="M46 56l5 -3l2 5l-5 2z" fill="#ff7a59" {...S} strokeWidth={2} /></>,
+  },
+  cida: {
+    skin: '#b97a50',
+    body: '#ff8fc4',
+    back: <circle cx={32} cy={9} r={8} fill="#cfd2da" {...S} />,
+    hair: <path d="M14 29q-1 -19 18 -19t18 19q-5 -10 -18 -10t-18 10z" fill="#cfd2da" {...S} />,
+    face: <><g {...S} strokeWidth={2.5} fill="#ffffff90"><circle cx={25} cy={33} r={6} /><circle cx={39} cy={33} r={6} /><path d="M31 33h2" /></g><Eyes r={2} /><Mouth d="M25 42q7 6 14 0" /></>,
+    outfit: <><path d="M21 51h22v14H21z" fill="#fff" {...S} strokeWidth={2.5} /><circle cx={32} cy={58} r={3.5} fill="#ffcb2e" /></>,
+  },
+  bia: {
+    skin: '#8a5636',
+    body: '#6d4bc4',
+    back: <g fill="#2b1a22" {...S}><circle cx={17} cy={20} r={11} /><circle cx={47} cy={20} r={11} /><circle cx={32} cy={13} r={13} /></g>,
+    hair: <path d="M15 28q1 -14 17 -14t17 14q-8 -7 -17 -7t-17 7z" fill="#2b1a22" {...S} />,
+    face: <><Eyes /><path d="M20 27l8 1M44 27l-8 1" {...S} strokeWidth={2.5} /><Mouth d="M26 42q7 3 12 -2" /></>,
+    outfit: <><rect x={36} y={53} width={13} height={9} rx={2} fill="#fff" {...S} strokeWidth={2.5} /><path d="M39 57h7" stroke="#ff4242" strokeWidth={2.5} /></>,
+  },
+  favorino: {
+    skin: '#f0c7a2',
+    body: '#5a3d2b',
+    hair: <path d="M15 27v-6q0 -11 12 -11h12q10 0 10 11v6l-5 -8q-13 -5 -24 0z" fill="#8b6b4a" {...S} />,
+    face: <><path d="M21 33h8M35 33h8" {...S} strokeWidth={3} /><path d="M22 40q5 -5 10 -1q5 -4 10 1q-5 4 -10 1q-5 3 -10 -1z" fill="#8b6b4a" {...S} strokeWidth={2} /><Mouth d="M28 45q4 2 8 0" /></>,
+    outfit: <><path d="M25 52l7 4l7 -4v9l-7 -4l-7 4z" fill="#ff4242" {...S} strokeWidth={2.5} /></>,
+  },
+  dario: {
+    skin: '#f4cfb0',
+    body: '#d9764f',
+    hair: <path d="M14 28q-2 -9 3 -12q-1 -6 7 -5q5 -5 11 -1q8 -2 9 5q7 3 5 13l-5 -7q-13 -6 -25 0z" fill="#5a3a2a" {...S} />,
+    face: <><Glasses /><g fill={INK}><circle cx={24.5} cy={33} r={1.9} /><circle cx={40} cy={33} r={1.9} /></g><path d="M20 25l8 -2M44 25l-8 -2" {...S} strokeWidth={2.5} /><Mouth d="M27 43q5 -2 10 0" /></>,
+  },
 }
 
 /** Bonequinho de bloco, do peito para cima, em um quadro 64×64. */

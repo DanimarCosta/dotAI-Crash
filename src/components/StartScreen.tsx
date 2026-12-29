@@ -1,4 +1,4 @@
-import { Trophy } from 'lucide-react'
+import { Building2, Trophy } from 'lucide-react'
 import { LEGAL_NOTICE } from '../data/endings'
 import { sfx } from '../engine/audio'
 import { money } from '../engine/format'
@@ -47,11 +47,14 @@ function Skyline() {
   )
 }
 
-export function StartScreen({ records, onStart }: { records: Records; onStart: () => void }) {
+export function StartScreen({ records, onStart, onBack }: { records: Records; onStart: () => void; onBack: () => void }) {
   return (
     <main className="relative flex h-dvh flex-col overflow-hidden">
       <Sky />
-      <div className="absolute top-3 right-3 z-10"><MuteButton /></div>
+      <div className="absolute top-3 right-3 z-20"><MuteButton /></div>
+      <button type="button" onClick={onBack} className="toy absolute top-3 left-3 z-20 flex h-11 items-center gap-2 px-3 font-display text-ink [--face:#fff]">
+        <Building2 size={20} aria-hidden="true" /> Voltar à cidade
+      </button>
 
       <div className="relative z-10 flex flex-col items-center px-4 pt-[clamp(1rem,7dvh,5rem)] text-center">
         <h1 className="font-display leading-[0.9]">

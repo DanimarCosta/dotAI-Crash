@@ -26,3 +26,13 @@ export function clock(seconds: number): string {
   const s = Math.floor(seconds)
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`
 }
+
+/** "R$ 50", "R$ 400 mil", "R$ 12 mi", "R$ 2,5 bi" */
+export function reais(value: number): string {
+  for (const [size, unit] of [[1e12, 'tri'], [1e9, 'bi'], [1e6, 'mi'], [1e3, 'mil']] as const) {
+    if (value < size * 0.9995) continue
+    const n = value / size
+    return `R$ ${n.toLocaleString('pt-BR', { maximumFractionDigits: n < 100 ? 1 : 0 })} ${unit}`
+  }
+  return `R$ ${Math.round(value).toLocaleString('pt-BR')}`
+}
