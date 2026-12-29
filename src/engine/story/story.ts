@@ -1,9 +1,9 @@
-import { RUN, RUN_CIRCUIT, STORY } from './config'
+import { MAX_LEVEL, OPENS, RUN, RUN_CIRCUIT, STORY } from './config'
 import type {
   Choice, Condition, Effects, Entry, Goto, NpcId, Script, StoryEvent, StoryNode, StoryState, TalkId,
 } from './types'
 
-const NPCS: NpcId[] = ['cida', 'dante', 'couro', 'sammy', 'leo', 'masa', 'urso', 'geronimo', 'bia', 'favorino', 'dario']
+const NPCS: NpcId[] = ['cida', 'dante', 'couro', 'sammy', 'leo', 'masa', 'urso', 'geronimo', 'bia', 'favorino', 'dario', 'nilo']
 
 export function createStoryState(): StoryState {
   return {
@@ -11,6 +11,8 @@ export function createStoryState(): StoryState {
     pocket: STORY.startPocket,
     paper: 0,
     risk: 6,
+    level: 0,
+    air: 0,
     trust: Object.fromEntries(NPCS.map((n) => [n, 0])) as Record<NpcId, number>,
     flags: [],
     evidence: [],
@@ -58,14 +60,20 @@ export interface ChoiceView {
 export class Story {
   private s: StoryState
   private snapshot: StoryState
-  private script: Script
+  readonly script: Script
   private subscribers = new Set<() => void>()
   private listeners = new Set<(e: StoryEvent) => void>()
   private publishTimer = 0
 
   constructor(script: Script, saved?: StoryState | null) {
     this.script = script
-    this.s = saved ? { ...createStoryState(), ...structuredClone(saved), talk: null } : createStoryState()
+    const base = createStoryState()
+    this.s = base
+    if (saved) {
+      // Partidas salvas antes de o mapa crescer já tinham a cidade inteira.
+      this.s = { ...base, ...structuredClone(saved), level: (saved as Partial<StoryState>).level ?? MAX_LEVEL, talk: null }
+      this.s.trust = { ...base.trust, ...this.s.trust }
+    }
     this.snapshot = { ...this.s }
   }
 
@@ -87,10 +95,10 @@ export class Story {
     if (s.phase === 'fim' || s.talk) return
     s.time += dt
     if (s.run) s.run = { ...s.run, timeLeft: Math.max(0, s.run.timeLeft - dt) }
-    if (s.phase === 'livre' && s.flags.includes('aberto')) this.addRisk(STORY.riskPerSecond * dt)
+    if (s.phase === 'livre' && s.flags.includes('aberto')) this.addRisk(this.script.riskPerSecond * dt)
     if (s.phase === 'estouro') {
       s.crashTimeLeft -= dt
-      if (s.crashTimeLeft <= 0) this.end(s.flags.includes('assinou') ? 'laranja' : 'plateia')
+      if (s.crashTimeLeft <= 0) this.end(this.script.timeout.find((t) => holds(s, t.when))!.ending)
     }
     this.publishTimer += dt
     if (this.publishTimer > 0.2) this.publish()
@@ -105,13 +113,19 @@ export class Story {
     return this.s.run ? RUN_CIRCUIT[this.s.run.step] : null
   }
 
+  /** A bolha já alcança este lugar? Depois do estouro não há mais borda. */
+  isOpen(id: TalkId): boolean {
+    return this.s.phase !== 'livre' || this.s.level >= OPENS[id]
+  }
+
   hasNews(id: TalkId): boolean {
+    if (!this.isOpen(id)) return false
     return this.runTarget() === id || !!this.entryFor(id)?.fresh
   }
 
   interact(id: TalkId) {
     const s = this.s
-    if (s.talk || s.phase === 'fim') return
+    if (s.talk || s.phase === 'fim' || !this.isOpen(id)) return
     if (this.runTarget() === id) return this.checkpoint(id as NpcId)
     const entry = this.entryFor(id)
     if (entry) this.open(id, entry.node)
@@ -191,7 +205,9 @@ export class Story {
     s.laps++
     this.emit({ type: 'lap', laps: s.laps, onTime, pay })
     this.apply({ pocket: pay, paper: RUN.paper, risk: RUN.risk, trust: { dante: 1 } })
-    this.open(this.script.lapEnd.talk, this.script.lapEnd.node)
+    const { lapEnd } = this.script
+    if (lapEnd) this.open(lapEnd.talk, lapEnd.node)
+    else this.publish()
   }
 
   private apply(e: Effects) {
@@ -212,12 +228,16 @@ export class Story {
     if (e.evidence && !s.evidence.includes(e.evidence)) {
       s.evidence = [...s.evidence, e.evidence]
       this.emit({ type: 'evidence', id: e.evidence })
+      this.inflate(STORY.airPerEvidence)
     }
     if (e.learn && !s.concepts.includes(e.learn)) {
       s.concepts = [...s.concepts, e.learn]
       this.emit({ type: 'learn', concept: e.learn })
+      this.inflate(STORY.airPerConcept)
     }
+    if (e.grow) this.growTo(e.grow)
     if (e.startRun) {
+      this.growTo(STORY.runLevel)
       s.run = { step: 0, timeLeft: RUN.seconds }
       this.emit({ type: 'runStart' })
     }
@@ -232,11 +252,27 @@ export class Story {
     if (s.phase !== 'livre') return
     const before = s.risk
     s.risk = Math.max(0, Math.min(100, s.risk + delta))
+    if (delta > 0) this.inflate(delta)
     for (const level of STORY.riskLevels) {
       if (before < level && s.risk >= level) this.emit({ type: 'riskLevel', level })
     }
     // No meio de uma conversa, o estouro espera a fala terminar.
     if (s.risk >= 100 && !s.talk) this.crash()
+  }
+
+  private inflate(air: number) {
+    const s = this.s
+    if (!this.script.autoGrow || s.level < 1 || s.phase !== 'livre') return
+    s.air += air
+    while (s.level < MAX_LEVEL && s.air >= STORY.airFor[s.level + 1]) this.growTo(s.level + 1)
+  }
+
+  private growTo(level: number) {
+    const s = this.s
+    if (level <= s.level || s.phase !== 'livre') return
+    s.level = Math.min(MAX_LEVEL, level)
+    s.air = Math.max(s.air, STORY.airFor[s.level] === Infinity ? 0 : STORY.airFor[s.level])
+    this.emit({ type: 'grow', level: s.level })
   }
 
   private crash() {

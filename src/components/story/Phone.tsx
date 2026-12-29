@@ -1,6 +1,7 @@
-import { Citrus, Heart, HelpCircle, Map, NotebookPen, Search, Users, X } from 'lucide-react'
+import { BookOpen, Check, Citrus, Heart, HelpCircle, Map, NotebookPen, Search, Users, X } from 'lucide-react'
 import { useEffect, useState, type ReactNode } from 'react'
 import { CHARACTERS } from '../../data/characters'
+import { conceptsIn } from '../../data/story/campaigns'
 import { CONCEPTS } from '../../data/story/concepts'
 import { EVIDENCE, HANGOUTS } from '../../data/story/world'
 import { STORY } from '../../engine/story/config'
@@ -10,11 +11,12 @@ import { LEMONS, NPC_SPOTS } from '../../world/map'
 import type { World } from '../../world/World'
 import { Avatar } from '../art/Avatar'
 import { CityMap } from './CityMap'
-import { hasMet, useStory } from './hooks'
+import { hasMet, useCampaign, useStory } from './hooks'
 
 const TABS = [
   { id: 'mapa', label: 'Mapa', icon: Map },
   { id: 'pistas', label: 'Pistas', icon: Search },
+  { id: 'capitulos', label: 'Capítulos', icon: BookOpen },
   { id: 'relacoes', label: 'Relações', icon: Users },
   { id: 'caderno', label: 'Caderninho', icon: NotebookPen },
   { id: 'ajuda', label: 'Ajuda', icon: HelpCircle },
@@ -34,7 +36,7 @@ function MapTab({ story, world, onGo }: { story: Story; world: World; onGo: () =
       <div>
         <p className="mb-2 font-semibold">Para onde? Um feixe de luz marca o lugar.</p>
         <ul className="grid grid-cols-2 gap-1.5 sm:grid-cols-1">
-          {NPCS.map((id) => (
+          {NPCS.filter((id) => id !== story.script.hero && story.isOpen(id)).map((id) => (
             <li key={id}>
               <button type="button" onClick={() => go(id)} className="flex min-h-10 w-full items-center gap-2 rounded-lg bg-ink/8 px-2 py-1 text-left leading-tight font-medium hover:bg-gold">
                 <span className="grid size-5 shrink-0 place-items-center rounded-full border-2 border-ink font-display text-xs" style={{ background: story.hasNews(id) ? '#ffcb2e' : CHARACTERS[id].color }}>
@@ -76,10 +78,31 @@ function CluesTab({ s }: { s: StoryState }) {
   )
 }
 
-function PeopleTab({ s }: { s: StoryState }) {
+function ChaptersTab({ s }: { s: StoryState }) {
+  const { chapters } = useCampaign()
+  const now = chapters.findIndex((c) => !s.flags.includes(c.done))
+  return (
+    <ol className="grid gap-2">
+      {chapters.map((c, i) => {
+        const done = now < 0 || i < now
+        return (
+          <li key={c.title} aria-current={i === now ? 'step' : undefined} className={`flex items-center gap-3 rounded-xl border-2 border-ink p-3 ${i === now ? 'bg-gold' : done ? 'bg-white' : 'border-dashed bg-transparent'}`}>
+            <span className="grid size-10 shrink-0 place-items-center rounded-full bg-ink font-display text-xl text-white">{done ? <Check size={20} strokeWidth={4} aria-label="Concluído" /> : i + 1}</span>
+            <div>
+              <h3 className="font-display text-lg leading-tight">{done || i === now ? c.title : 'Ainda por vir'}</h3>
+              {i === now && <p>{c.goal}</p>}
+            </div>
+          </li>
+        )
+      })}
+    </ol>
+  )
+}
+
+function PeopleTab({ s, story }: { s: StoryState; story: Story }) {
   return (
     <ul className="grid gap-2 sm:grid-cols-2">
-      {NPCS.map((id) => {
+      {NPCS.filter((id) => id !== story.script.hero).map((id) => {
         const met = hasMet(s.flags, id)
         const c = CHARACTERS[id]
         const trust = s.trust[id]
@@ -88,7 +111,7 @@ function PeopleTab({ s }: { s: StoryState }) {
             {met ? <Avatar id={id} className="size-14 shrink-0 rounded-xl border-2 border-ink" /> : <span aria-hidden="true" className="grid size-14 shrink-0 place-items-center rounded-xl border-2 border-dashed border-ink/60 font-display text-2xl text-ink/60">?</span>}
             <div className="min-w-0 leading-tight">
               <h3 className="font-display text-lg leading-tight">{met ? c.name : 'Alguém que você não conhece'}</h3>
-              <p className="text-sm">{met ? c.wants : `Costuma ficar em: ${HANGOUTS[id]}`}</p>
+              <p className="text-sm">{met ? c.wants : `${story.isOpen(id) ? 'Costuma ficar em' : 'Ainda fora da bolha'}: ${HANGOUTS[id]}`}</p>
               {met && (
                 <p className="mt-1 flex items-center gap-1" aria-label={`Confiança ${trust} de ${STORY.trustMax}`}>
                   {Array.from({ length: STORY.trustMax }, (_, i) => (
@@ -106,7 +129,7 @@ function PeopleTab({ s }: { s: StoryState }) {
 }
 
 function NotebookTab({ s }: { s: StoryState }) {
-  const total = Object.keys(CONCEPTS).length
+  const total = conceptsIn(useCampaign().script).length
   return (
     <>
       <p className="mb-3">
@@ -131,6 +154,7 @@ function Key({ children }: { children: ReactNode }) {
 }
 
 function HelpTab({ s, onQuit }: { s: StoryState; onQuit: () => void }) {
+  const { pocketLabel, collects, endings } = useCampaign()
   return (
     <div className="grid gap-5 sm:grid-cols-2">
       <section>
@@ -146,9 +170,10 @@ function HelpTab({ s, onQuit }: { s: StoryState; onQuit: () => void }) {
       <section>
         <h3 className="mb-2 font-display text-xl">Como funciona</h3>
         <ul className="grid gap-2">
-          <li><strong>No bolso</strong> é dinheiro de verdade. <strong>No papel</strong> é o que dizem que você vale, e some se a bolha estourar.</li>
-          <li>Não há ordem certa. Cada escolha muda quem confia em você e qual dos 8 finais acontece.</li>
-          <li>Limões de ouro: <strong>{s.lemons.length} de {LEMONS.length}</strong>. Cada um vale R$ 500 mil.</li>
+          <li>Você vive <strong>dentro da bolha</strong>. Quando ela cresce, brotam ruas e pessoas novas.</li>
+          <li><strong>{pocketLabel}</strong> é dinheiro de verdade. <strong>No papel</strong> é o que dizem que você vale, e some se a bolha estourar.</li>
+          <li>Cada escolha muda quem confia em você e qual dos {Object.keys(endings).length} finais acontece.</li>
+          {collects && <li>Limões de ouro: <strong>{s.lemons.length} de {LEMONS.length}</strong>. Cada um vale R$ 500 mil.</li>}
           <li>O jogo salva sozinho.</li>
         </ul>
         <button type="button" onClick={onQuit} className="toy mt-4 px-4 py-2 font-display text-lg text-ink [--face:#fff]">Voltar à tela inicial</button>
@@ -159,6 +184,8 @@ function HelpTab({ s, onQuit }: { s: StoryState; onQuit: () => void }) {
 
 export function Phone({ story, world, onClose, onQuit }: { story: Story; world: World; onClose: () => void; onQuit: () => void }) {
   const s = useStory(story)
+  const { chapters, collects } = useCampaign()
+  const tabs = TABS.filter((t) => (t.id !== 'pistas' || collects) && (t.id !== 'capitulos' || chapters.length > 0))
   const [tab, setTab] = useState<Tab>('mapa')
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -172,7 +199,7 @@ export function Phone({ story, world, onClose, onQuit }: { story: Story; world: 
       <div role="dialog" aria-modal="true" aria-label="Celular" onClick={(e) => e.stopPropagation()} className="flex max-h-full w-full max-w-4xl animate-rise flex-col overflow-hidden rounded-3xl border-4 border-ink bg-[#f4f1fa] text-ink">
         <div className="flex shrink-0 items-center gap-1 bg-ink p-2">
           <div role="tablist" className="no-scrollbar flex flex-1 gap-1 overflow-x-auto">
-            {TABS.map(({ id, label, icon: Icon }) => (
+            {tabs.map(({ id, label, icon: Icon }) => (
               <button
                 key={id}
                 type="button"
@@ -191,7 +218,8 @@ export function Phone({ story, world, onClose, onQuit }: { story: Story; world: 
         <div role="tabpanel" className="min-h-0 flex-1 overflow-y-auto p-3 leading-snug sm:p-5">
           {tab === 'mapa' && <MapTab story={story} world={world} onGo={onClose} />}
           {tab === 'pistas' && <CluesTab s={s} />}
-          {tab === 'relacoes' && <PeopleTab s={s} />}
+          {tab === 'capitulos' && <ChaptersTab s={s} />}
+          {tab === 'relacoes' && <PeopleTab s={s} story={story} />}
           {tab === 'caderno' && <NotebookTab s={s} />}
           {tab === 'ajuda' && <HelpTab s={s} onQuit={onQuit} />}
         </div>

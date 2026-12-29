@@ -1,5 +1,6 @@
 import * as THREE from 'three'
 import { Builder, random } from './builder'
+import { grown } from './field'
 import { BLOCK_X, BLOCK_Z, ROADS } from './map'
 
 const UP = new THREE.Vector3(0, 1, 0)
@@ -109,7 +110,7 @@ export class Crowd {
       }
       const swing = speed ? Math.sin(time * (4 + speed) + i) : 0
       q.setFromAxisAngle(UP, w.yaw)
-      s.setScalar(0.95 + (i % 7) * 0.025)
+      s.setScalar((0.95 + (i % 7) * 0.025) * grown(w.x, w.z))
       p.set(w.x, 0.11 + bounce + Math.abs(swing) * 0.04, w.z)
       m.compose(p, q, s)
       this.bodies.setMatrixAt(i, m)
@@ -117,7 +118,7 @@ export class Crowd {
       for (const side of [0, 1]) {
         lean.setFromAxisAngle(X_AXIS, swing * (side ? -0.6 : 0.6))
         const off = side ? 0.15 : -0.15
-        p.set(w.x + Math.cos(w.yaw) * off, 0.11 + bounce + 0.53, w.z - Math.sin(w.yaw) * off)
+        p.set(w.x + Math.cos(w.yaw) * off * s.x, 0.11 + bounce + 0.53 * s.x, w.z - Math.sin(w.yaw) * off)
         m.compose(p, lean.premultiply(q), s)
         this.legs.setMatrixAt(i * 2 + side, m)
       }
@@ -218,7 +219,8 @@ export class Traffic {
       if (Math.abs(c.at) > SPAN / 2) c.at = -Math.sign(c.at) * (SPAN / 2)
       const x = c.axis === 'x' ? c.at : c.lane
       const z = c.axis === 'x' ? c.lane : c.at - 16
-      if (player.y < 1.4) {
+      const size = grown(x, z)
+      if (player.y < 1.4 && size > 0.6) {
         const dx = player.x - x
         const dz = player.z - z
         const [hx, hz] = c.axis === 'x' ? [2.5, 1.4] : [1.4, 2.5]
@@ -228,7 +230,7 @@ export class Traffic {
         }
       }
       q.setFromAxisAngle(UP, c.axis === 'x' ? (c.dir * Math.PI) / 2 : c.dir > 0 ? 0 : Math.PI)
-      m.compose(p.set(x, 0, z), q, s.setScalar(1))
+      m.compose(p.set(x, 0, z), q, s.setScalar(size))
       this.bodies.setMatrixAt(i, m)
       this.trims.setMatrixAt(i, m)
       this.lights.setMatrixAt(i, m)

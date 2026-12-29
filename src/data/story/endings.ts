@@ -1,10 +1,17 @@
-import type { Condition, StoryEndingId } from '../../engine/story/types'
+import type { Condition, LemonadeEndingId, StoryEndingId } from '../../engine/story/types'
 import type { EndingText } from '../endings'
 
 export const FICTION_NOTICE =
   'Obra de ficção e sátira. Pessoas, bancos e empresas são inventados. Nada aqui descreve fatos sobre pessoas reais.'
 
-export const STORY_ENDINGS: Record<StoryEndingId, Omit<EndingText, 'briefs'>> = {
+/** Aparece antes da campanha do banqueiro. */
+export const BANKER_NOTICE =
+  'Paródia inspirada em notícias sobre bancos que cresceram pagando juros altos. Dante e todas as cenas são inventados: não é um retrato de ninguém, nem um relato de fatos.'
+
+/** Em cada grupo, vale a primeira linha cuja condição vale. */
+export type Epilogues = { when?: Condition & { endings?: StoryEndingId[] }; text: string }[][]
+
+export const STORY_ENDINGS: Record<LemonadeEndingId, Omit<EndingText, 'briefs'>> = {
   helicoptero: {
     title: 'Voo Sem Volta',
     kind: 'Fuga',
@@ -104,7 +111,7 @@ export const STORY_ENDINGS: Record<StoryEndingId, Omit<EndingText, 'briefs'>> = 
 }
 
 /** "E os outros?": a primeira linha que vale em cada grupo entra no jornal. */
-export const EPILOGUES: { when?: Condition & { endings?: StoryEndingId[] }; text: string }[][] = [
+export const EPILOGUES: Epilogues = [
   [
     { when: { endings: ['praca'] }, text: 'Dona Cida recebeu cada centavo. Comprou o sítio de volta e batizou a cabra de Liquidez.' },
     { when: { all: ['cida_salva'] }, text: 'Dona Cida recuperou o sítio com a sua ajuda e conta essa história para todo freguês.' },

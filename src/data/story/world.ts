@@ -24,6 +24,7 @@ export const HANGOUTS: Record<NpcId, string> = {
   bia: 'Redação do Journal',
   favorino: 'Bistrô da Praça',
   dario: 'Antro Ético',
+  nilo: 'Banco do Palácio',
 }
 
 export const EVIDENCE: Record<EvidenceId, { name: string; note: string; clue: string }> = {
@@ -35,6 +36,17 @@ export const EVIDENCE: Record<EvidenceId, { name: string; note: string; clue: st
   lista: { name: 'Caderno de convidados', note: 'Ao lado de cada nome, um valor.', clue: 'Na festa do iate há uma cabine fechada.' },
 }
 
+/** O que a bolha passa a conter em cada tamanho. O 0 é o começo. */
+export const DISTRICTS: { name: string; news: string }[] = [
+  { name: 'Feira', news: '' },
+  { name: 'Centro', news: 'Brotaram o Banco Vulcão, a CouroChips e o Bistrô.' },
+  { name: 'Avenida', news: 'Brotaram a ClosedAI, o Fundo Sem Fundo, o Banco Central e o Palácio.' },
+  { name: 'Subúrbio', news: 'Brotaram a Nuvem Carnê, o Antro Ético e o Journal.' },
+  { name: 'Orla', news: 'Brotaram o lago, o iate e o heliponto. A bolha cobre a cidade inteira.' },
+]
+/** Ao encostar na película. */
+export const EDGE_NOTE = 'A bolha acaba aqui. Do outro lado, a cidade ainda é papel em branco. Faça a história crescer.'
+
 /** Curtas, para o balão que aparece quando a mala chega. */
 export const CHECKPOINT_LINES: Record<NpcId, string> = {
   sammy: 'Recebi R$ 10 bi! Anota aí: investimento recorde.',
@@ -42,7 +54,7 @@ export const CHECKPOINT_LINES: Record<NpcId, string> = {
   couro: 'Recebi R$ 10 bi! Anota aí: vendas explodiram.',
   masa: 'Três recordes num dia? Investi! Leva a mala pro Dante.',
   dante: 'Olha ela de volta! Nem amassou.',
-  cida: '', urso: '', geronimo: '', bia: '', favorino: '', dario: '',
+  cida: '', urso: '', geronimo: '', bia: '', favorino: '', dario: '', nilo: '',
 }
 
 export interface Tip {

@@ -8,7 +8,7 @@ import { Avatar } from '../art/Avatar'
 import { useStory } from './hooks'
 
 const VOICE: Record<NpcId, number> = {
-  cida: 330, dante: 165, couro: 196, sammy: 294, leo: 220, masa: 247, urso: 147, geronimo: 110, bia: 370, favorino: 131, dario: 262,
+  cida: 330, dante: 165, couro: 196, sammy: 294, leo: 220, masa: 247, urso: 147, geronimo: 110, bia: 370, favorino: 131, dario: 262, nilo: 185,
 }
 const CHAR_MS = 17
 

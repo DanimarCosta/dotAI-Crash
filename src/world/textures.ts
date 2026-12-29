@@ -1,6 +1,7 @@
 import * as THREE from 'three'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
-import { random } from './builder'
+import { pivotAttribute, random } from './builder'
+import { growing, growingShadow } from './field'
 
 function canvas(w: number, h: number) {
   const c = document.createElement('canvas')
@@ -51,7 +52,7 @@ function facadeMaterial(style: FacadeStyle, seed: number) {
       n.globalAlpha = 1
     }
   }
-  return new THREE.MeshStandardMaterial({
+  return growing(new THREE.MeshStandardMaterial({
     map: texture(day, true),
     emissiveMap: texture(night, true),
     emissive: '#ffffff',
@@ -59,7 +60,7 @@ function facadeMaterial(style: FacadeStyle, seed: number) {
     vertexColors: true,
     roughness: style === 'vidro' ? 0.22 : 0.7,
     metalness: style === 'vidro' ? 0.35 : 0,
-  })
+  }), 'merged')
 }
 
 /** Todos os prédios comuns, agrupados por estilo de fachada. */
@@ -70,6 +71,13 @@ export class Facades {
     faixa: facadeMaterial('faixa', 37),
   }
   private parts: Record<FacadeStyle, THREE.BufferGeometry[]> = { vidro: [], concreto: [], faixa: [] }
+
+  private pivot: [number, number] | null = null
+
+  /** Mesma ideia de `Builder.at`. */
+  at(x?: number, z?: number) {
+    this.pivot = x === undefined || z === undefined ? null : [x, z]
+  }
 
   box(style: FacadeStyle, w: number, h: number, d: number, tint: string, x: number, y: number, z: number) {
     const g = new THREE.BoxGeometry(w, h, d)
@@ -86,13 +94,16 @@ export class Facades {
     g.translate(x, y + h / 2, z)
     const c = new THREE.Color(tint)
     g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(Array.from({ length: uv.count }, () => c.toArray()).flat()), 3))
+    g.setAttribute('pivot', pivotAttribute(uv.count, ...(this.pivot ?? [x, z])))
     this.parts[style].push(g)
   }
 
   build(): THREE.Mesh[] {
+    const shadow = growingShadow('merged')
     return (Object.keys(this.parts) as FacadeStyle[]).filter((s) => this.parts[s].length).map((s) => {
       const m = new THREE.Mesh(mergeGeometries(this.parts[s]), this.materials[s])
       m.castShadow = m.receiveShadow = true
+      m.customDepthMaterial = shadow
       return m
     })
   }
@@ -114,6 +125,22 @@ export function pavement() {
     for (let x = -8; x <= 136; x += 4) g.lineTo(x, y + Math.sin((x / 128) * Math.PI * 2) * 15)
     g.stroke()
   }
+  return texture(c, true)
+}
+
+/** Placa de blocos de montar: clara, para receber a cor do material. */
+export function studs() {
+  const [c, g] = canvas(128, 128)
+  g.fillStyle = '#ffffff'
+  g.fillRect(0, 0, 128, 128)
+  g.fillStyle = '#dcdce4'
+  g.beginPath()
+  g.arc(64, 68, 34, 0, 7)
+  g.fill()
+  g.fillStyle = '#f7f7fb'
+  g.beginPath()
+  g.arc(64, 62, 32, 0, 7)
+  g.fill()
   return texture(c, true)
 }
 
@@ -144,4 +171,27 @@ export function sign(text: string, w: number, h: number, { bg = '#1d1830', fg = 
   fit(text, c.height * (sub ? 0.5 : 0.72), c.height * (sub ? 0.36 : 0.53))
   if (sub) fit(sub, c.height * 0.26, c.height * 0.76)
   return new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: texture(c), side: THREE.DoubleSide }))
+}
+
+/** Etiqueta de nome que sempre olha para a câmera. */
+export function labelSprite(text: string, color: string, height: number) {
+  const c = document.createElement('canvas')
+  const g = c.getContext('2d')!
+  g.font = '44px "Lilita One"'
+  c.width = Math.ceil(g.measureText(text).width) + 48
+  c.height = 72
+  g.font = '44px "Lilita One"'
+  g.textAlign = 'center'
+  g.textBaseline = 'middle'
+  g.fillStyle = 'rgba(29,24,48,.82)'
+  g.beginPath()
+  g.roundRect(0, 4, c.width, 64, 20)
+  g.fill()
+  g.fillStyle = color
+  g.fillText(text, c.width / 2, 38)
+  const t = new THREE.CanvasTexture(c)
+  t.colorSpace = THREE.SRGBColorSpace
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, depthWrite: false, fog: false }))
+  s.scale.set((c.width / c.height) * height, height, 1)
+  return s
 }

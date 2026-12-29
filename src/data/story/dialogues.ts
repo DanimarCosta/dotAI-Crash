@@ -40,6 +40,12 @@ const cida: Dialogue = {
       who: 'narrador',
       text: 'Pneus cantam. Surgem dois fotógrafos e um drone. Sua barraca agora vale R$ 500 milhões. No papel.',
       effects: { paper: 500e6, set: ['adesivo'], learn: 'valuation' },
+      goto: 'sopro',
+    },
+    sopro: {
+      who: 'narrador',
+      text: 'E a bolha respira fundo. A película cor-de-rosa corre pela rua e, onde ela passa, brota cidade.',
+      effects: { grow: 1 },
       goto: 'dante1',
     },
     dante1: {
@@ -66,7 +72,7 @@ const cida: Dialogue = {
     },
     livre: {
       who: 'cida',
-      text: 'Agora vai conhecer a cidade! Cada um lá vai te contar uma história diferente. Pega o patinete.',
+      text: 'Agora vai conhecer a cidade! Quanto mais a bolha cresce, mais cidade aparece. Pega o patinete.',
       effects: { set: ['aberto'] },
     },
 
@@ -201,7 +207,7 @@ const dante: Dialogue = {
     convite: {
       who: 'dante',
       text: 'Hoje tem festa no meu iate. Só gente que decide as coisas. Convite não se vende: se lembra. Vai no píer.',
-      effects: { set: ['convite'] },
+      effects: { set: ['convite'], grow: 4 },
     },
 
     heli: {
@@ -538,7 +544,7 @@ const favorino: Dialogue = {
       text: 'Nesta cidade, dinheiro abre porta. Amizade tira a porta do lugar. De quem você quer ser amigo?',
       choices: [
         { text: 'Do Banco Central', need: { none: ['ponte_bc'] }, effects: { trust: { geronimo: 2, favorino: 1 }, learn: 'conflito', set: ['ponte_bc', 'deve_favor'] }, goto: 'ponte' },
-        { text: 'De quem está na festa do iate', need: { none: ['convite', 'festa'] }, effects: { trust: { favorino: 1 }, set: ['convite', 'deve_favor'] }, goto: 'convite' },
+        { text: 'De quem está na festa do iate', need: { none: ['convite', 'festa'] }, effects: { trust: { favorino: 1 }, set: ['convite', 'deve_favor'], grow: 4 }, goto: 'convite' },
         { text: 'E o que você ganha com isso?', goto: 'ganha' },
         { text: 'Só o pudim, obrigado.', effects: { trust: { favorino: 1 } }, goto: 'pudim' },
       ],
@@ -773,6 +779,29 @@ const iate: Dialogue = {
   },
 }
 
+const nilo: Dialogue = {
+  entries: [
+    { when: { phase: 'estouro' }, node: 'crash' },
+    { when: { none: ['nilo1'] }, node: 'oi', fresh: true },
+    { node: 'papo' },
+  ],
+  nodes: {
+    oi: {
+      who: 'nilo',
+      text: 'Nilo Palácio, do Banco do Palácio. O dono é o povo, mas quem escolhe o cafezinho sou eu. Vende algo grande?',
+      effects: { set: ['nilo1'] },
+      choices: [
+        { text: 'Vendo um copo de limonada por R$ 5 milhões.', effects: { pocket: 5e6, risk: 5, trust: { nilo: 2 }, learn: 'terceiros' }, goto: 'copo' },
+        { text: 'O povo sabe que está comprando?', effects: { trust: { nilo: -1, geronimo: 1 }, learn: 'terceiros' }, goto: 'povo' },
+      ],
+    },
+    copo: { who: 'nilo', text: 'Cinco milhões? Que pechincha estratégica! Mandaram comprar um banco, mas copo também é um recipiente.' },
+    povo: { who: 'nilo', text: 'O povo é muito ocupado. Está trabalhando para eu poder comprar.' },
+    papo: { who: 'nilo', text: 'O Dante quer me vender um pedaço do banco dele. Disse que nem preciso abrir.' },
+    crash: { who: 'nilo', text: 'Ainda bem que não assinei! Eu não assinei, né? Alguém viu minha caneta?' },
+  },
+}
+
 const heliponto: Dialogue = {
   entries: [
     { when: { phase: 'estouro' }, node: 'crash' },
@@ -785,8 +814,15 @@ const heliponto: Dialogue = {
 }
 
 const dialogues: Record<TalkId, Dialogue> = {
-  cida, dante, couro, sammy, leo, masa, urso, bia, geronimo, favorino, dario,
+  cida, dante, couro, sammy, leo, masa, urso, bia, geronimo, favorino, dario, nilo,
   barraca, banco, cofre, galpao, iate, heliponto,
 }
 
-export const SCRIPT: Script = { dialogues, lapEnd: { talk: 'dante', node: 'volta' } }
+export const SCRIPT: Script = {
+  hero: 'voce',
+  autoGrow: true,
+  riskPerSecond: 0.04,
+  timeout: [{ when: { all: ['assinou'] }, ending: 'laranja' }, { ending: 'plateia' }],
+  dialogues,
+  lapEnd: { talk: 'dante', node: 'volta' },
+}

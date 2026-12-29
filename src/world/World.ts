@@ -5,16 +5,19 @@ import { PLACES } from '../data/story/world'
 import { sfx } from '../engine/audio'
 import type { Story } from '../engine/story/story'
 import type { NpcId, PlaceId, StoryEndingId, StoryEvent, TalkId } from '../engine/story/types'
-import { SkyBubble } from './bubble'
-import { Builder, materials } from './builder'
+import { Bubble } from './bubble'
+import { Builder } from './builder'
 import { animate, createPuppet, type Pose, type Puppet } from './characters'
 import { City } from './city'
 import { Controls } from './controls'
+import { grown } from './field'
 import { createHelicopter, lemonadeSign, type Helicopter } from './landmarks'
 import { Crowd, Particles, Traffic } from './life'
-import { BOUNDS, LANDMARKS, LEMONS, NPC_SPOTS, PIER, PLACE_SPOTS, SPAWN, talkSpot, type Spot } from './map'
+import { BOUNDS, DOMES, LANDMARKS, LEMONS, NPC_SPOTS, PIER, PLACE_SPOTS, SPAWN, talkSpot, type Spot } from './map'
 import { Sky } from './sky'
 import { SHOTS } from './stage'
+import { labelSprite } from './textures'
+import { Viewport } from './viewport'
 
 const NPC_IDS = Object.keys(NPC_SPOTS) as NpcId[]
 const PLACE_IDS = Object.keys(PLACE_SPOTS) as PlaceId[]
@@ -50,28 +53,8 @@ export interface View {
   speed: number
   near: TalkId | null
   scooter: boolean
-}
-
-function labelSprite(text: string, color: string, height: number) {
-  const c = document.createElement('canvas')
-  const g = c.getContext('2d')!
-  g.font = '44px "Lilita One"'
-  c.width = Math.ceil(g.measureText(text).width) + 48
-  c.height = 72
-  g.font = '44px "Lilita One"'
-  g.textAlign = 'center'
-  g.textBaseline = 'middle'
-  g.fillStyle = 'rgba(29,24,48,.82)'
-  g.beginPath()
-  g.roundRect(0, 4, c.width, 64, 20)
-  g.fill()
-  g.fillStyle = color
-  g.fillText(text, c.width / 2, 38)
-  const t = new THREE.CanvasTexture(c)
-  t.colorSpace = THREE.SRGBColorSpace
-  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, depthWrite: false, fog: false }))
-  s.scale.set((c.width / c.height) * height, height, 1)
-  return s
+  /** Encostou na película: ali o mapa ainda não existe. */
+  edge: boolean
 }
 
 function markerTexture() {
@@ -104,28 +87,26 @@ const turn = (from: number, to: number, rate: number, dt: number) => from + Math
  * alguém, quem decide o que acontece é o motor (`Story`). Não conhece React.
  */
 export class World {
-  readonly view: View = { x: SPAWN.x, z: SPAWN.z, yaw: SPAWN.yaw!, camYaw: SPAWN.yaw!, speed: 0, near: null, scooter: false }
+  readonly view: View = { x: SPAWN.x, z: SPAWN.z, yaw: SPAWN.yaw!, camYaw: SPAWN.yaw!, speed: 0, near: null, scooter: false, edge: false }
   readonly controls: Controls
   /** Alvo com feixe de luz: destino da mala ou lugar marcado no mapa. */
   target: TalkId | null = null
   /** Tela inicial: a câmera passeia sozinha. */
   attract = false
-  paused = false
-
-  private canvas: HTMLCanvasElement
   private story: Story
-  private renderer: THREE.WebGLRenderer
-  private scene = new THREE.Scene()
-  private camera = new THREE.PerspectiveCamera(58, 1, 0.3, 1200)
+  private viewport: Viewport
+  private scene: THREE.Scene
+  private camera: THREE.PerspectiveCamera
   private city = new City()
   private sky: Sky
-  private bubble = new SkyBubble(new THREE.Vector3(0, 46, -4))
+  /** Pública para o minimapa desenhar o contorno. */
+  readonly bubble: Bubble
   private crowd: Crowd
   private traffic = new Traffic()
   private particles = new Particles()
   private npcs = new Map<NpcId, Npc>()
   private placeMarkers = new Map<PlaceId, { marker: THREE.Sprite; label: THREE.Sprite }>()
-  private player = createPuppet('voce')
+  private player: Puppet
   private scooter: THREE.Mesh
   private briefcase: THREE.Mesh
   private beam: THREE.Mesh
@@ -147,12 +128,10 @@ export class World {
   private shake = 0
   private time = 0
   private stepTimer = 0
-  private frame = 0
-  private last = 0
-  private slow = 0
+  private touching = false
   private ending: StoryEndingId | null = null
+  private breath = 0
   private oranges: THREE.Mesh | null = null
-  private quality: number
   private cleanup: (() => void)[] = []
 
   /** Espera as fontes, porque as placas são desenhadas com elas. */
@@ -162,17 +141,15 @@ export class World {
   }
 
   private constructor(canvas: HTMLCanvasElement, story: Story) {
-    this.canvas = canvas
     this.story = story
-    const small = matchMedia('(pointer: coarse)').matches
-    this.quality = Math.min(devicePixelRatio, small ? 1.75 : 2)
-    this.renderer = new THREE.WebGLRenderer({ canvas, antialias: this.quality < 2, powerPreference: 'high-performance' })
-    this.renderer.toneMapping = THREE.ACESFilmicToneMapping
-    this.renderer.toneMappingExposure = 1.12
-    this.renderer.shadowMap.enabled = true
-    this.renderer.shadowMap.type = THREE.PCFShadowMap
+    this.player = createPuppet(story.script.hero)
+    this.bubble = new Bubble(DOMES[story.getSnapshot().level])
+    this.viewport = new Viewport(canvas, 58)
+    this.scene = this.viewport.scene
+    this.camera = this.viewport.camera
+    const { small } = this.viewport
     this.controls = new Controls(canvas)
-    this.sky = new Sky(this.scene, this.renderer, small ? 1024 : 2048)
+    this.sky = new Sky(this.scene, this.viewport.renderer, small ? 1024 : 2048)
     this.crowd = new Crowd(small ? 80 : 140)
 
     this.scooter = new Builder().box(0.34, 0.1, 1.3, '#3ddc84', 0, 0.12).box(0.08, 1.05, 0.08, '#d9dce6', 0, 0.2, 0.58, { rx: -0.1 }).box(0.7, 0.08, 0.08, '#1d1830', 0, 1.2, 0.5)
@@ -213,6 +190,7 @@ export class World {
     }
     for (const id of NPC_IDS) {
       const puppet = createPuppet(id)
+      puppet.root.visible = false
       const label = labelSprite(CHARACTERS[id].name, CHARACTERS[id].color, 0.42)
       this.scene.add(puppet.root, label)
       this.npcs.set(id, { id, puppet, spot: NPC_SPOTS[id], marker: addMarker(), label })
@@ -225,31 +203,26 @@ export class World {
     this.scene.add(this.city.group, this.bubble.group, this.crowd.group, this.traffic.group, this.particles.mesh, this.player.root, this.beam, this.lemons, this.heli.root)
 
     this.cleanup.push(story.on((e) => this.onStory(e)))
-    const observer = new ResizeObserver(() => this.resize())
-    observer.observe(canvas)
-    this.cleanup.push(() => observer.disconnect())
-    this.resize()
     this.player.root.rotation.y = SPAWN.yaw!
     this.sky.jump(0)
     if (story.getSnapshot().phase === 'estouro') this.startCrash(true)
-    this.last = performance.now()
-    this.loop(this.last)
+    this.viewport.start(this.sky.sun, (dt) => {
+      this.time += dt
+      this.update(dt)
+    })
+  }
+
+  get paused() {
+    return this.viewport.paused
+  }
+  set paused(value: boolean) {
+    this.viewport.paused = value
   }
 
   dispose() {
-    cancelAnimationFrame(this.frame)
     for (const fn of this.cleanup) fn()
     this.controls.dispose()
-    this.scene.traverse((o) => {
-      if (!(o instanceof THREE.Mesh || o instanceof THREE.Sprite)) return
-      if (o instanceof THREE.Mesh) o.geometry.dispose()
-      for (const m of [o.material].flat() as THREE.Material[]) {
-        if (m === materials.toy || m === materials.glow) continue
-        ;(m as THREE.MeshBasicMaterial).map?.dispose()
-        m.dispose()
-      }
-    })
-    this.renderer.dispose()
+    this.viewport.dispose()
   }
 
   teleport(x: number, z: number) {
@@ -281,17 +254,28 @@ export class World {
     this.particles.emit(this.pos.clone().setY(1.6), count, colors, { up: 8, spread: 7 })
   }
 
+  /** Tela inicial: a bolha incha até a cidade inteira e recomeça, mostrando a ideia do jogo. */
+  private breathe() {
+    const level = 1 + (Math.floor(this.time / 6.5 + 2) % 4)
+    if (level === this.breath) return
+    this.breath = level
+    this.bubble.grow(DOMES[level])
+  }
+
   /** Monta a cena do final. Depois disso a câmera gira devagar em volta dela. */
   stageEnding(id: StoryEndingId) {
     this.ending = id
     const shot = SHOTS[id]
     this.sky.jump(shot.mood)
-    if (id !== 'plateia' && id !== 'helicoptero') this.bubble.group.visible = false
+    if (id !== 'plateia' && id !== 'helicoptero' && id !== 'minimo') this.bubble.group.visible = false
+    if (id !== 'minimo') this.bubble.burst(true)
+    this.bubble.update(0, 100, 0, this.pos)
     this.beam.visible = false
     this.scooter.visible = this.briefcase.visible = false
     this.player.root.visible = false
     for (const n of this.npcs.values()) n.puppet.root.visible = n.marker.visible = n.label.visible = false
     for (const p of this.placeMarkers.values()) p.marker.visible = p.label.visible = false
+    this.heli.root.scale.setScalar(1)
     if (shot.heli) {
       this.heli.root.position.set(...shot.heli)
       this.heli.root.rotation.set(0.12, 2.2, 0.16)
@@ -311,64 +295,23 @@ export class World {
 
   /** Foto da cena final para a capa do jornal. */
   photo(width: number, height: number) {
-    const size = this.renderer.getSize(new THREE.Vector2())
-    const ratio = this.renderer.getPixelRatio()
-    this.renderer.setPixelRatio(1)
-    this.renderer.setSize(width, height, false)
-    this.camera.aspect = width / height
-    this.frameEnding(0)
-    this.camera.updateProjectionMatrix()
-    this.renderer.render(this.scene, this.camera)
-    const url = this.canvas.toDataURL('image/jpeg', 0.9)
-    this.renderer.setPixelRatio(ratio)
-    this.renderer.setSize(size.x, size.y, false)
-    this.resize()
-    return url
+    return this.viewport.photo(width, height, () => this.frameEnding(0))
   }
 
   // --- quadro a quadro ---
 
-  private loop = (now: number) => {
-    this.frame = requestAnimationFrame(this.loop)
-    const raw = (now - this.last) / 1000
-    this.last = now
-    // O primeiro quadro pode chegar com um horário anterior ao da criação.
-    const dt = Math.max(0, Math.min(0.05, raw))
-    if (raw < 0.25) this.adapt(raw)
-    if (this.paused) return
-    this.time += dt
-    this.update(dt)
-    this.renderer.render(this.scene, this.camera)
-  }
-
-  /** Perde nitidez antes de perder fluidez. */
-  private adapt(raw: number) {
-    this.slow = raw > 0.026 ? this.slow + raw : Math.max(0, this.slow - raw * 0.5)
-    if (this.slow < 2.5) return
-    this.slow = 0
-    if (this.quality > 1) this.quality = Math.max(1, this.quality - 0.5)
-    else if (this.sky.sun.castShadow) this.sky.sun.castShadow = false
-    else if (this.quality > 0.6) this.quality -= 0.2
-    else return
-    this.resize()
-  }
-
-  private resize() {
-    const { clientWidth: w, clientHeight: h } = this.canvas
-    if (!w || !h) return
-    this.renderer.setPixelRatio(this.quality)
-    this.renderer.setSize(w, h, false)
-    this.camera.aspect = w / h
-    this.camera.updateProjectionMatrix()
-  }
-
   private update(dt: number) {
     const s = this.story.getSnapshot()
-    if (!this.ending) this.story.tick(this.attract ? 0 : dt)
+    if (!this.ending && !this.attract) this.story.tick(dt)
+    if (this.attract) this.breathe()
     const crashed = s.phase !== 'livre'
     if (!this.ending) {
       const mood = crashed ? 3 : s.risk < 25 ? 0 : s.risk < 60 ? (s.risk - 25) / 35 : 1 + (s.risk - 60) / 40
-      this.sky.update(dt, this.attract ? 0.35 : mood, this.pos)
+      this.sky.update(dt, this.attract ? 0.35 : mood, this.pos, this.camera.position)
+      // De longe, a névoa não pode esconder a própria bolha.
+      const far = this.attract ? this.camPos.length() : 0
+      this.sky.fog.near = 130 + far
+      this.sky.fog.far = 520 + far * 1.6
     }
     this.movePlayer(dt, !!s.talk || this.attract || !!this.ending)
     const bump = this.traffic.update(dt, this.time, this.pos)
@@ -378,7 +321,7 @@ export class World {
     }
     this.crowd.update(dt, this.time, this.pos)
     this.particles.update(dt)
-    this.bubble.update(dt, this.attract ? 45 : s.risk, this.pos)
+    this.bubble.update(dt, this.attract ? 20 : s.risk, this.sky.night, this.pos)
     this.city.update(this.time, this.sky.night)
     this.city.setWater(this.sky.fog.color, Math.min(1, this.sky.night))
     this.spinThings(dt)
@@ -416,6 +359,12 @@ export class World {
       this.pos.x += Math.sin(root.rotation.y) * this.speed * dt
       this.pos.z += Math.cos(root.rotation.y) * this.speed * dt
       this.collide()
+    }
+    const was = this.touching
+    this.touching = !this.attract && !this.ending && this.bubble.contain(this.pos, dt)
+    if (this.touching && !was) {
+      sfx.boing()
+      this.particles.emit(this.pos.clone().setY(1.4), 10, ['#ff9ccb', '#ffd3e6', '#b9f0ff'], { up: 4, spread: 4, size: 0.6 })
     }
     const grounded = this.pos.y <= 0.111
     if (input.jump && grounded && !frozen) {
@@ -465,8 +414,8 @@ export class World {
       else if (i === 2) p.z = z0 - r
       else p.z = z1 + r
     }
-    for (const s of this.city.solids) if (p.x > s.x0 - 1 && p.x < s.x1 + 1 && p.z > s.z0 - 1 && p.z < s.z1 + 1) push(s.x0, s.x1, s.z0, s.z1)
-    for (const n of this.npcs.values()) if (n.puppet.root.visible) push(n.spot.x - 0.25, n.spot.x + 0.25, n.spot.z - 0.25, n.spot.z + 0.25)
+    for (const s of this.city.solids) if (grown((s.x0 + s.x1) / 2, (s.z0 + s.z1) / 2) > 0.4 && p.x > s.x0 - 1 && p.x < s.x1 + 1 && p.z > s.z0 - 1 && p.z < s.z1 + 1) push(s.x0, s.x1, s.z0, s.z1)
+    for (const n of this.npcs.values()) if (n.puppet.root.visible && n.id !== this.story.script.hero) push(n.spot.x - 0.25, n.spot.x + 0.25, n.spot.z - 0.25, n.spot.z + 0.25)
     p.x = Math.max(BOUNDS.x0, Math.min(BOUNDS.x1, p.x))
     p.z = Math.max(BOUNDS.z0, p.z)
     if (p.z > BOUNDS.z1) {
@@ -493,13 +442,18 @@ export class World {
       return d
     }
     for (const n of this.npcs.values()) {
-      const guest = showGuests ? guests?.find((g) => g.who === n.id) : undefined
+      const guest = showGuests ? guests?.find((g) => g.who === n.id && g.who !== this.story.script.hero) : undefined
+      if (n.id === this.story.script.hero || (!guest && !this.story.isOpen(n.id))) {
+        n.puppet.root.visible = n.marker.visible = n.label.visible = false
+        continue
+      }
       n.spot = talkSpot(n.id, s.phase === 'estouro')
       const { root } = n.puppet
       if (guest) root.position.set(guest.x, guest.y, guest.z)
       else root.position.set(n.spot.x, 0.11, n.spot.z)
       const d = guest ? 0 : consider(n.id, n.spot.x, n.spot.z)
       root.visible = d < 130
+      root.scale.setScalar(1.12 * Math.max(0.01, guest ? 1 : grown(n.spot.x, n.spot.z)))
       if (!root.visible) {
         n.marker.visible = n.label.visible = false
         continue
@@ -519,8 +473,12 @@ export class World {
     }
     for (const id of PLACE_IDS) {
       const spot = PLACE_SPOTS[id]
-      const d = consider(id, spot.x, spot.z)
       const { marker, label } = this.placeMarkers.get(id)!
+      if (!this.story.isOpen(id) || !this.story.entryFor(id)) {
+        marker.visible = label.visible = false
+        continue
+      }
+      const d = consider(id, spot.x, spot.z)
       const fresh = !s.talk && this.story.hasNews(id)
       marker.visible = fresh && d < 110
       const far = Math.max(1, d / 16)
@@ -529,6 +487,7 @@ export class World {
       label.visible = !s.talk && d < 12
       label.position.set(spot.x, 2, spot.z)
     }
+    this.view.edge = this.touching
     this.view.near = s.talk || s.phase === 'fim' ? null : near
 
     // A mala é entregue só de chegar: a corrida não perde o embalo.
@@ -565,7 +524,7 @@ export class World {
     const q = new THREE.Quaternion().setFromEuler(new THREE.Euler(0.3, this.time * 1.8, 0))
     LEMONS.forEach(([x, z], i) => {
       const gone = found.includes(i)
-      m.compose(new THREE.Vector3(x, 1.25 + Math.sin(this.time * 2 + i) * 0.16, z), q, new THREE.Vector3().setScalar(gone || this.attract ? 0 : 1.1))
+      m.compose(new THREE.Vector3(x, 1.25 + Math.sin(this.time * 2 + i) * 0.16, z), q, new THREE.Vector3().setScalar(gone || this.attract ? 0 : 1.1 * grown(x, z)))
       this.lemons.setMatrixAt(i, m)
       if (!gone && !this.attract && Math.hypot(this.pos.x - x, this.pos.z - z) < 1.7) this.story.collect(i)
     })
@@ -574,10 +533,12 @@ export class World {
 
   private spinThings(dt: number) {
     this.heli.rotor.rotation.y += dt * 26
+    if (!this.ending) this.heli.root.scale.setScalar(Math.max(0.001, grown(LANDMARKS.heliponto.x, LANDMARKS.heliponto.z)))
     for (const f of this.flyers) {
       const a = this.time * f.speed
       f.heli.rotor.rotation.y += dt * 28
       f.heli.root.position.set(Math.cos(a) * f.r, f.y + Math.sin(this.time * 0.5 + f.r) * 2, -30 + Math.sin(a) * f.r)
+      f.heli.root.scale.setScalar(Math.max(0.001, grown(f.heli.root.position.x * 1.3, f.heli.root.position.z * 1.3)))
       f.heli.root.rotation.set(0.12, -a + (f.speed > 0 ? Math.PI : 0), 0)
     }
   }
@@ -591,9 +552,12 @@ export class World {
     // Em telas em pé a câmera se afasta, para caber a cena.
     const tall = Math.max(1, 1.25 / this.camera.aspect)
     if (this.attract) {
-      const a = this.time * 0.045 + 0.5
-      goal.set(Math.sin(a) * 118, 30 + Math.sin(this.time * 0.07) * 9, -35 + Math.cos(a) * 118)
-      look.set(0, 46, -50)
+      // Do lado de fora: a cidade inteira cabe na bolha, como em um globo de neve.
+      const a = this.time * 0.05 + 0.35
+      const { x, z, r, h } = this.bubble.now
+      const far = r * 2.15 * Math.max(1, 1.15 / this.camera.aspect)
+      goal.set(x + Math.sin(a) * far, r * 0.5 + 14, z + Math.cos(a) * far)
+      look.set(x, h * (this.camera.aspect < 1 ? -0.5 : 0.46), z)
       rate = 3
     } else if (s.talk) {
       const yacht = s.talk.id === 'iate' && s.flags.includes('festa') && s.phase === 'livre'
@@ -683,8 +647,9 @@ export class World {
   private poseEnding() {
     const cast = SHOTS[this.ending!].cast
     for (const c of cast) {
-      const puppet = c.id === 'voce' ? this.player : this.npcs.get(c.id as Exclude<CharacterId, 'voce'>)!.puppet
+      const puppet = c.id === this.story.script.hero ? this.player : this.npcs.get(c.id as Exclude<CharacterId, 'voce'>)!.puppet
       puppet.root.visible = true
+      puppet.root.scale.setScalar(1.12)
       puppet.root.position.set(c.x, c.y ?? 0.11, c.z)
       puppet.root.rotation.set(0, c.yaw, 0)
       animate(puppet, c.pose, this.time + c.x)
@@ -707,7 +672,10 @@ export class World {
     if (e.type === 'checkpoint') this.burst(MONEY, 46)
     else if (e.type === 'lemon') this.burst(['#ffcf1f', '#fff0a0'], 18)
     else if (e.type === 'crash') this.startCrash()
-    else if (e.type === 'riskLevel') this.shake = Math.max(this.shake, 0.4)
+    else if (e.type === 'grow') {
+      this.bubble.grow(DOMES[e.level])
+      this.shake = Math.max(this.shake, 0.55)
+    } else if (e.type === 'riskLevel') this.shake = Math.max(this.shake, 0.4)
   }
 
   private startCrash(instant = false) {

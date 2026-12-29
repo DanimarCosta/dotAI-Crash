@@ -1,18 +1,19 @@
 import { Banknote, Briefcase, FileText, MapPin, Smartphone, Timer } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
-import { GOALS, HANGOUTS, PLACES, STOCKS, STORY_HEADLINES, CRASH_HEADLINES } from '../../data/story/world'
+import { DISTRICTS, EDGE_NOTE, GOALS, HANGOUTS, PLACES, STOCKS } from '../../data/story/world'
 import { clock, reais } from '../../engine/format'
 import { RUN_CIRCUIT } from '../../engine/story/config'
 import type { Story } from '../../engine/story/story'
 import type { NpcId, PlaceId, StoryState, TalkId } from '../../engine/story/types'
 import type { World } from '../../world/World'
 import { MuteButton } from '../MuteButton'
-import { useStory } from './hooks'
+import { useCampaign, useStory } from './hooks'
 
 export const placeOf = (id: TalkId) => (id in PLACES ? PLACES[id as PlaceId].name : HANGOUTS[id as NpcId])
 
 /** Letreiro da bolsa: uma manchete ou uma rodada de cotações por vez. */
 export function StockTicker({ story }: { story: Story }) {
+  const { headlines, crashHeadlines } = useCampaign()
   const [turn, setTurn] = useState(0)
   const deck = useRef<string[]>([])
   const [text, setText] = useState('')
@@ -26,12 +27,12 @@ export function StockTicker({ story }: { story: Story }) {
       })
       return setText(quotes.join('      '))
     }
-    if (crashed) return setText(CRASH_HEADLINES[Math.floor(turn / 2) % CRASH_HEADLINES.length])
+    if (crashed) return setText(crashHeadlines[Math.floor(turn / 2) % crashHeadlines.length])
     if (!deck.current.length) {
-      deck.current = STORY_HEADLINES.filter((h) => !h.flag || s.flags.includes(h.flag)).map((h) => h.text).sort(() => Math.random() - 0.5)
+      deck.current = headlines.filter((h) => !h.flag || s.flags.includes(h.flag)).map((h) => h.text).sort(() => Math.random() - 0.5)
     }
     setText(deck.current.pop()!)
-  }, [turn, story])
+  }, [turn, story, headlines, crashHeadlines])
   return (
     <div className="relative h-7 shrink-0 overflow-hidden border-b-3 border-ink bg-black font-led text-xl leading-[1.55rem] whitespace-nowrap text-led" aria-hidden="true">
       <span key={turn} onAnimationEnd={() => setTurn((t) => t + 1)} className="ticker inline-block whitespace-pre" style={{ animationDuration: `${9 + text.length * 0.075}s` }}>
@@ -61,12 +62,13 @@ function Rolling({ value }: { value: number }) {
 }
 
 function Money({ s }: { s: StoryState }) {
+  const { pocketLabel } = useCampaign()
   return (
     <dl className="flex flex-col items-start gap-1.5 short:flex-row">
       <div className="flex items-center gap-2 rounded-xl border-3 border-ink bg-cash py-1 pr-3 pl-2 text-ink">
         <Banknote size={24} aria-hidden="true" className="shrink-0" />
         <div className="leading-none">
-          <dt className="text-xs font-semibold">No bolso</dt>
+          <dt className="text-xs font-semibold">{pocketLabel}</dt>
           <dd className="font-display text-xl tabular-nums sm:text-2xl"><Rolling value={s.pocket} /></dd>
         </div>
       </div>
@@ -81,7 +83,7 @@ function Money({ s }: { s: StoryState }) {
   )
 }
 
-function BubbleMeter({ risk }: { risk: number }) {
+function BubbleMeter({ risk, level }: { risk: number; level: number }) {
   const mood = risk < 25 ? 'calma' : risk < 50 ? 'crescendo' : risk < 75 ? 'enorme' : risk < 90 ? 'rachando' : 'por um fio'
   const hot = risk >= 75
   return (
@@ -94,6 +96,7 @@ function BubbleMeter({ risk }: { risk: number }) {
         <div className="mt-1 h-3.5 overflow-hidden rounded-full border-2 border-ink bg-white/80">
           <div className="h-full transition-[width] duration-500" style={{ width: `${risk}%`, background: hot ? '#ff4242' : risk > 50 ? '#ff8a3d' : '#ff66b2' }} />
         </div>
+        <p className="mt-1 text-xs leading-tight font-semibold [text-shadow:0_1px_3px_#1d1830,0_0_2px_#1d1830] sm:text-sm">Mapa {level + 1} de {DISTRICTS.length}: {DISTRICTS[level].name}</p>
       </div>
     </div>
   )
@@ -101,6 +104,7 @@ function BubbleMeter({ risk }: { risk: number }) {
 
 /** Sugere a novidade mais próxima. Tocar marca o lugar com um feixe de luz. */
 function Goal({ story, world, s }: { story: Story; world: World; s: StoryState }) {
+  const { goals, chapters } = useCampaign()
   const [near, setNear] = useState<TalkId | null>(null)
   useEffect(() => {
     const update = () => setNear(world.nearestNews())
@@ -114,7 +118,7 @@ function Goal({ story, world, s }: { story: Story; world: World; s: StoryState }
     return (
       <div className={`${box} bg-alert text-white`}>
         <Timer size={20} aria-hidden="true" className="shrink-0" />
-        <span><strong className="mr-1.5 font-display text-xl">{clock(Math.max(0, s.crashTimeLeft))}</strong>{GOALS.estouro}</span>
+        <span><strong className="mr-1.5 font-display text-xl">{clock(Math.max(0, s.crashTimeLeft))}</strong>{goals.estouro}</span>
       </div>
     )
   }
@@ -129,21 +133,41 @@ function Goal({ story, world, s }: { story: Story; world: World; s: StoryState }
     )
   }
   const goal = world.target ?? near
-  const text = !s.flags.includes('aberto') ? GOALS.comeco : goal ? `${GOALS.novidade}: ${placeOf(goal)}` : GOALS.livre
+  const index = chapters.findIndex((c) => !s.flags.includes(c.done))
+  const chapter = chapters[index]
+  const text = !s.flags.includes('aberto') ? goals.comeco : chapter ? chapter.goal : goal ? `${goals.novidade}: ${placeOf(goal)}` : goals.livre
   return (
     <button
       type="button"
       onClick={(e) => {
         e.currentTarget.blur()
-        world.target = world.target ? null : near
+        world.target = world.target ? null : (chapter?.at ?? near)
         setNear(world.nearestNews())
       }}
       className={`${box} bg-white/95 text-ink`}
     >
       <MapPin size={20} aria-hidden="true" className={`shrink-0 ${world.target ? 'fill-gold' : ''}`} />
-      {text}
+      <span>
+        {chapter && <strong className="block text-xs sm:text-sm">Capítulo {index + 1} de {chapters.length}: {chapter.title}</strong>}
+        {text}
+      </span>
     </button>
   )
+}
+
+/** Explica a parede: do outro lado ainda não há cidade. */
+export function EdgeNote({ world }: { world: World }) {
+  const [show, setShow] = useState(false)
+  useEffect(() => {
+    let until = 0
+    const timer = setInterval(() => {
+      if (world.view.edge) until = performance.now() + 2200
+      setShow(performance.now() < until)
+    }, 120)
+    return () => clearInterval(timer)
+  }, [world])
+  if (!show) return null
+  return <p role="status" className="pointer-events-none absolute top-[42%] left-1/2 z-20 w-[min(88vw,26rem)] -translate-x-1/2 animate-rise rounded-xl border-3 border-ink bg-[#ffd3e6] px-4 py-2 text-center leading-snug font-semibold text-balance text-ink sm:text-lg">{EDGE_NOTE}</p>
 }
 
 export function StoryHud({ story, world, onPhone }: { story: Story; world: World; onPhone: () => void }) {
@@ -160,7 +184,7 @@ export function StoryHud({ story, world, onPhone }: { story: Story; world: World
               <Smartphone size={21} strokeWidth={2.75} />
             </button>
           </div>
-          {s.phase === 'livre' && <BubbleMeter risk={s.risk} />}
+          {s.phase === 'livre' && <BubbleMeter risk={s.risk} level={s.level} />}
         </div>
       </div>
       {!s.talk && (

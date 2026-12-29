@@ -6,8 +6,8 @@ import type { Dialogue, Script, TalkId } from './types'
 /** Roteiro mínimo, para testar as regras sem depender do texto do jogo. */
 function script(extra: Partial<Record<TalkId, Dialogue>> = {}): Script {
   const blank: Dialogue = { entries: [{ node: 'a' }], nodes: { a: { who: 'narrador', text: 'x' } } }
-  const ids: TalkId[] = ['cida', 'dante', 'couro', 'sammy', 'leo', 'masa', 'urso', 'geronimo', 'bia', 'favorino', 'dario', 'barraca', 'banco', 'cofre', 'galpao', 'iate', 'heliponto']
-  return { dialogues: { ...(Object.fromEntries(ids.map((i) => [i, blank])) as Record<TalkId, Dialogue>), ...extra }, lapEnd: { talk: 'dante', node: 'a' } }
+  const ids: TalkId[] = ['cida', 'dante', 'couro', 'sammy', 'leo', 'masa', 'urso', 'geronimo', 'bia', 'favorino', 'dario', 'nilo', 'barraca', 'banco', 'cofre', 'galpao', 'iate', 'heliponto']
+  return { hero: 'voce', autoGrow: true, riskPerSecond: 0.04, timeout: [{ when: { all: ['assinou'] }, ending: 'laranja' }, { ending: 'plateia' }], dialogues: { ...(Object.fromEntries(ids.map((i) => [i, blank])) as Record<TalkId, Dialogue>), ...extra }, lapEnd: { talk: 'dante', node: 'a' } }
 }
 const choice = (effects: object): Dialogue => ({
   entries: [{ node: 'a' }],
@@ -29,9 +29,12 @@ describe('motor da história', () => {
   it('a mala segue o circuito, paga no fim e o bônus depende do prazo', () => {
     for (const late of [false, true]) {
       const s = new Story(script({ cida: choice({ startRun: true }) }))
+      const grown: number[] = []
+      s.on((e) => e.type === 'grow' && grown.push(e.level))
       s.interact('cida')
       s.choose(0)
       if (late) s.tick(RUN.seconds + 1)
+      expect(grown).toEqual([STORY.runLevel])
       for (const stop of RUN_CIRCUIT) {
         expect(s.runTarget()).toBe(stop)
         s.interact(stop)
@@ -61,5 +64,26 @@ describe('motor da história', () => {
     s.collect(3)
     s.collect(3)
     expect(s.getSnapshot().pocket).toBe(STORY.startPocket + STORY.lemonValue)
+  })
+
+  it('fora da bolha não há com quem falar; ela cresce com risco e nunca encolhe', () => {
+    const s = new Story(script({ cida: choice({ grow: 1 }), dante: choice({ risk: 20 }), couro: choice({ risk: -30 }) }))
+    s.interact('dante')
+    expect(s.getSnapshot().talk).toBeNull()
+    const go = (id: TalkId) => {
+      s.interact(id)
+      s.choose(0)
+    }
+    go('cida')
+    expect(s.getSnapshot().level).toBe(1)
+    go('dante')
+    expect(s.getSnapshot().level).toBe(2)
+    go('couro')
+    expect(s.getSnapshot()).toMatchObject({ level: 2, risk: 0 })
+  })
+
+  it('partida salva antes de o mapa crescer continua com a cidade inteira', () => {
+    const { level: _, air: __, ...old } = new Story(script()).getSnapshot()
+    expect(new Story(script(), old as never).getSnapshot().level).toBe(4)
   })
 })

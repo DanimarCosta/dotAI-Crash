@@ -71,6 +71,8 @@ export class Sky {
       m.compose(new THREE.Vector3(Math.cos(a) * r, 130 + ((i * 29) % 60), Math.sin(a) * r), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), i), new THREE.Vector3(s * 1.5, s * 0.75, s))
       this.clouds.setMatrixAt(i, m)
     }
+    // Nuvens ficam atrás da película.
+    this.clouds.renderOrder = -0.8
     this.group.add(this.dome, this.clouds, this.sun, this.sun.target, this.hemi)
     scene.add(this.group)
     scene.fog = this.fog
@@ -78,11 +80,11 @@ export class Sky {
   }
 
   /** `target` vai de 0 (manhã) a 3 (noite do estouro). */
-  update(dt: number, target: number, focus: THREE.Vector3) {
+  update(dt: number, target: number, focus: THREE.Vector3, eye = focus) {
     this.mood += Math.sign(target - this.mood) * Math.min(Math.abs(target - this.mood), dt * 0.4)
     this.apply(this.mood)
     this.clouds.rotation.y += dt * 0.004
-    this.dome.position.copy(focus)
+    this.dome.position.copy(eye)
     // Arredondar evita que as sombras "nadem" enquanto o jogador anda.
     const x = Math.round(focus.x / 2) * 2
     const z = Math.round(focus.z / 2) * 2

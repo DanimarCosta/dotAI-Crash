@@ -10,9 +10,11 @@ import type { GameState } from './engine/types'
 
 /** O 3D pesa mais, então só carrega quando é usado. */
 const StoryGame = lazy(() => import('./components/story/StoryGame'))
+const BlowGame = lazy(() => import('./components/blow/BlowGame'))
 
 type Phase =
   | { name: 'cidade' }
+  | { name: 'sopra' }
   | { name: 'start' }
   | { name: 'lemonade' }
   | { name: 'game'; game: Game }
@@ -39,7 +41,12 @@ export function App() {
     <>
       {phase.name === 'cidade' && (
         <Suspense fallback={<p className="grid h-dvh place-items-center font-display text-3xl">Abrindo o pregão…</p>}>
-          <StoryGame onArcade={() => setPhase({ name: 'start' })} />
+          <StoryGame onArcade={() => setPhase({ name: 'start' })} onBlow={() => setPhase({ name: 'sopra' })} />
+        </Suspense>
+      )}
+      {phase.name === 'sopra' && (
+        <Suspense fallback={<p className="grid h-dvh place-items-center font-display text-3xl">Enchendo a bolha…</p>}>
+          <BlowGame onQuit={() => setPhase({ name: 'cidade' })} />
         </Suspense>
       )}
       {phase.name === 'start' && <StartScreen records={records} onBack={() => setPhase({ name: 'cidade' })} onStart={() => setPhase({ name: 'lemonade' })} />}

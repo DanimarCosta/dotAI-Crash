@@ -1,8 +1,13 @@
-import { useEffect, useRef, useSyncExternalStore } from 'react'
+import { createContext, useContext, useEffect, useRef, useSyncExternalStore } from 'react'
 import { CHARACTERS } from '../../data/characters'
+import { CAMPAIGNS, type Campaign } from '../../data/story/campaigns'
 import { PLACES } from '../../data/story/world'
 import type { Story } from '../../engine/story/story'
 import type { NpcId, PlaceId, StoryEvent, TalkId } from '../../engine/story/types'
+
+/** A história em jogo: textos, finais e rótulos mudam com ela. */
+export const CampaignContext = createContext<Campaign>(CAMPAIGNS.limonada)
+export const useCampaign = () => useContext(CampaignContext)
 
 export const useStory = (story: Story) => useSyncExternalStore(story.subscribe, story.getSnapshot)
 

@@ -174,6 +174,27 @@ export const sfx = {
     const f = pitch * (0.88 + Math.random() * 0.3)
     tone({ freq: f, to: f * (0.85 + Math.random() * 0.25), type: 'triangle', dur: 0.06, vol: 0.2 })
   },
+  /** Encostar na película por dentro. */
+  boing() {
+    tone({ freq: 180, to: 420, type: 'sine', dur: 0.16, vol: 0.28 })
+    tone({ freq: 420, to: 210, type: 'sine', at: 0.14, dur: 0.2, vol: 0.18 })
+  },
+  /** Sopro longo: a bolha ganhou espaço. */
+  inflate() {
+    hiss({ from: 260, to: 1900, dur: 1.5, vol: 0.4 })
+    tone({ freq: 90, to: 330, type: 'sine', dur: 1.5, vol: 0.32 })
+    ;[0, 2, 4, 6].forEach((s, i) => tone({ freq: note(s, 392), type: 'triangle', at: 1.15 + i * 0.07, dur: 0.3, vol: 0.2 }))
+  },
+  /** Sopro curto que empurra tudo. */
+  breath() {
+    hiss({ from: 900, to: 3200, dur: 0.22, vol: 0.45 })
+    tone({ freq: 240, to: 520, type: 'sine', dur: 0.16, vol: 0.16 })
+  },
+  /** Furo na película. */
+  puncture() {
+    tone({ freq: 1400, to: 300, type: 'square', dur: 0.1, vol: 0.2 })
+    hiss({ from: 6000, to: 2500, at: 0.05, dur: 0.7, vol: 0.4 })
+  },
   step() {
     hiss({ from: 700, to: 200, dur: 0.05, vol: 0.09 })
   },

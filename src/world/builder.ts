@@ -19,6 +19,19 @@ export interface Placement {
  */
 export class Builder {
   private parts: THREE.BufferGeometry[] = []
+  private pivots: boolean
+  private pivot: [number, number] | null = null
+
+  /** `pivots` guarda em cada peça o centro de onde ela brota (ver field.ts). */
+  constructor(pivots = false) {
+    this.pivots = pivots
+  }
+
+  /** As próximas peças pertencem a este prédio. Sem argumentos, cada peça volta a ser independente. */
+  at(x?: number, z?: number) {
+    this.pivot = x === undefined || z === undefined ? null : [x, z]
+    return this
+  }
 
   add(geometry: THREE.BufferGeometry, color: Hex, x = 0, y = 0, z = 0, r: Placement = {}) {
     const g = geometry.index ? geometry.toNonIndexed() : geometry
@@ -29,6 +42,7 @@ export class Builder {
     const colors = new Float32Array(n * 3)
     for (let i = 0; i < n; i++) c.toArray(colors, i * 3)
     g.setAttribute('color', new THREE.BufferAttribute(colors, 3))
+    if (this.pivots) g.setAttribute('pivot', pivotAttribute(n, ...(this.pivot ?? [x, z])))
     this.parts.push(g)
     return this
   }
@@ -71,6 +85,12 @@ export class Builder {
   get empty() {
     return this.parts.length === 0
   }
+}
+
+export function pivotAttribute(count: number, x: number, z: number) {
+  const list = new Float32Array(count * 2)
+  for (let i = 0; i < count; i++) list.set([x, z], i * 2)
+  return new THREE.BufferAttribute(list, 2)
 }
 
 /** Gerador previsível: a cidade nasce igual em todo computador. */

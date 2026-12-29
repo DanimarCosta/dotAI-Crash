@@ -1,6 +1,7 @@
-import type { StoryEndingId, StoryState } from './types'
+import type { CampaignId, StoryEndingId, StoryState } from './types'
 
-const SAVE = 'dotai:historia'
+/** A limonada mantém a chave antiga, para não perder partidas já salvas. */
+const SAVE: Record<CampaignId, string> = { limonada: 'dotai:historia', vulcao: 'dotai:historia:vulcao' }
 const ENDINGS = 'dotai:finais'
 
 export interface SaveGame {
@@ -25,16 +26,16 @@ function write(key: string, value: unknown) {
   }
 }
 
-export function loadStory(): SaveGame | null {
-  const save = read<SaveGame>(SAVE)
+export function loadStory(id: CampaignId): SaveGame | null {
+  const save = read<SaveGame>(SAVE[id])
   return save?.state?.phase === 'livre' && save.state.flags?.includes('aberto') ? save : null
 }
 
-export const saveStory = (save: SaveGame) => write(SAVE, save)
+export const saveStory = (id: CampaignId, save: SaveGame) => write(SAVE[id], save)
 
-export function clearStory() {
+export function clearStory(id: CampaignId) {
   try {
-    localStorage.removeItem(SAVE)
+    localStorage.removeItem(SAVE[id])
   } catch {
     // Nada a limpar.
   }

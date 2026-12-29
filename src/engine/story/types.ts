@@ -1,14 +1,16 @@
 export type NpcId =
-  | 'cida' | 'dante' | 'couro' | 'sammy' | 'leo' | 'masa' | 'urso' | 'geronimo' | 'bia' | 'favorino' | 'dario'
+  | 'cida' | 'dante' | 'couro' | 'sammy' | 'leo' | 'masa' | 'urso' | 'geronimo' | 'bia' | 'favorino' | 'dario' | 'nilo'
 /** Lugares com que dá para interagir sem ter ninguém por perto. */
 export type PlaceId = 'barraca' | 'banco' | 'cofre' | 'galpao' | 'iate' | 'heliponto'
 export type TalkId = NpcId | PlaceId
 export type EvidenceId = 'cofre' | 'galpao' | 'serie' | 'contrato' | 'guardanapo' | 'lista'
 export type ConceptId =
   | 'valuation' | 'cdb' | 'risco' | 'garantidor' | 'circular' | 'alavancagem' | 'lastro' | 'liquidez'
-  | 'juros' | 'bolha' | 'corrida' | 'laranja' | 'conflito' | 'expectativa' | 'terceiros'
-export type StoryEndingId =
-  | 'helicoptero' | 'laranja' | 'delator' | 'furo' | 'praca' | 'grande' | 'limonada' | 'plateia'
+  | 'juros' | 'bolha' | 'corrida' | 'laranja' | 'conflito' | 'expectativa' | 'terceiros' | 'precatorio' | 'liquidacao'
+export type CampaignId = 'limonada' | 'vulcao'
+export type LemonadeEndingId = 'helicoptero' | 'laranja' | 'delator' | 'furo' | 'praca' | 'grande' | 'limonada' | 'plateia'
+export type BankerEndingId = 'portao' | 'liquidado' | 'delacao' | 'fila_paga' | 'conta_povo' | 'minimo'
+export type StoryEndingId = LemonadeEndingId | BankerEndingId
 export type Phase = 'livre' | 'estouro' | 'fim'
 
 /** Todas as partes precisam valer. */
@@ -41,6 +43,8 @@ export interface Effects {
   learn?: ConceptId
   lastro?: number
   startRun?: boolean
+  /** A bolha cresce até este tamanho (0 a 4), se ainda for menor. */
+  grow?: number
   crash?: boolean
   ending?: StoryEndingId
 }
@@ -78,9 +82,16 @@ export interface Dialogue {
 }
 
 export interface Script {
+  /** Quem o jogador controla. */
+  hero: 'voce' | NpcId
+  /** A bolha também cresce sozinha com risco, conceitos e provas. */
+  autoGrow: boolean
+  riskPerSecond: number
+  /** Final de quem não escolhe nada depois do estouro: vale a primeira condição. */
+  timeout: { when?: Condition; ending: StoryEndingId }[]
   dialogues: Record<TalkId, Dialogue>
   /** Conversa aberta ao completar uma volta da mala. */
-  lapEnd: { talk: TalkId; node: string }
+  lapEnd?: { talk: TalkId; node: string }
 }
 
 export interface RunState {
@@ -94,6 +105,10 @@ export interface StoryState {
   pocket: number
   paper: number
   risk: number
+  /** Tamanho da bolha, de 0 a 4. É também o tamanho do mapa, e só aumenta. */
+  level: number
+  /** Ar acumulado para o próximo tamanho. */
+  air: number
   trust: Record<NpcId, number>
   flags: string[]
   evidence: EvidenceId[]
@@ -119,6 +134,7 @@ export type StoryEvent =
   | { type: 'checkpoint'; at: NpcId; step: number }
   | { type: 'lap'; laps: number; onTime: boolean; pay: number }
   | { type: 'riskLevel'; level: number }
+  | { type: 'grow'; level: number }
   | { type: 'crash' }
   | { type: 'lemon'; found: number }
   | { type: 'ending'; id: StoryEndingId }

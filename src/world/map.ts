@@ -33,6 +33,7 @@ export const LANDMARKS = {
   bia: { x: 148, z: 52 },
   heliponto: { x: 148, z: 126 },
   iate: { x: 19, z: 164 },
+  nilo: { x: 75, z: 42 },
 } as const
 
 export const SPAWN: Spot = { x: -74, z: 58, yaw: Math.PI }
@@ -58,7 +59,28 @@ export const NPC_SPOTS: Record<NpcId, Spot> = {
   bia: { x: 143, z: 71, yaw: 0 },
   favorino: { x: 6, z: 58, yaw: Math.PI },
   dario: { x: 143, z: -34, yaw: 0 },
+  nilo: { x: 66, z: 24, yaw: Math.PI },
 }
+
+export interface Dome {
+  x: number
+  z: number
+  /** Raio no chão e altura. */
+  r: number
+  h: number
+}
+
+/**
+ * Os cinco tamanhos da bolha. Cada um precisa conter o anterior e os lugares que o motor
+ * abre naquele tamanho (OPENS): map.test.ts confere.
+ */
+export const DOMES: Dome[] = [
+  { x: -74, z: 50, r: 34, h: 26 },
+  { x: -35, z: 12, r: 96, h: 124 },
+  { x: -35, z: -10, r: 148, h: 140 },
+  { x: 0, z: -46, r: 202, h: 165 },
+  { x: 0, z: -5, r: 268, h: 190 },
+]
 
 /** Quem muda de lugar quando a bolha estoura. */
 export const CRASH_SPOTS: Partial<Record<NpcId, Spot>> = {

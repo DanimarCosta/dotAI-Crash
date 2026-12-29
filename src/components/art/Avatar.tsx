@@ -107,6 +107,13 @@ const LOOKS: Record<CharacterId, Look> = {
     face: <><path d="M21 33h8M35 33h8" {...S} strokeWidth={3} /><path d="M22 40q5 -5 10 -1q5 -4 10 1q-5 4 -10 1q-5 3 -10 -1z" fill="#8b6b4a" {...S} strokeWidth={2} /><Mouth d="M28 45q4 2 8 0" /></>,
     outfit: <><path d="M25 52l7 4l7 -4v9l-7 -4l-7 4z" fill="#ff4242" {...S} strokeWidth={2.5} /></>,
   },
+  nilo: {
+    skin: '#c99068',
+    body: '#2f5d73',
+    hair: <path d="M15 24v-6q0 -7 7 -7h20q7 0 7 7v6l-5 -6H20z" fill="#e9ebee" {...S} />,
+    face: <><Eyes /><path d="M25 39h14" stroke="#e9ebee" strokeWidth={4} strokeLinecap="round" /><Mouth d="M27 44q5 3 10 0" /></>,
+    outfit: <path d="M14 53l34 13h-12L12 58z" fill="#ffd23f" {...S} strokeWidth={2.5} />,
+  },
   dario: {
     skin: '#f4cfb0',
     body: '#d9764f',

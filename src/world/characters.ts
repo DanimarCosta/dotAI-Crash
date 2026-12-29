@@ -83,6 +83,11 @@ const LOOKS: Record<CharacterId, Look> = {
     head: (b) => { cap(b, '#8b6b4a', 0.13); b.box(0.36, 0.08, 0.06, '#8b6b4a', 0, 0.12, 0.29) },
     torso: (b) => { b.box(0.18, 0.42, 0.04, '#fff', 0, 0.2, 0.18); b.box(0.24, 0.1, 0.07, '#ff4242', 0, 0.5, 0.19) },
   },
+  nilo: {
+    skin: '#c99068', top: '#2f5d73', legs: '#24485a', shoes: '#22202e',
+    head: (b) => { cap(b, '#e9ebee', 0.12); b.box(0.44, 0.09, 0.06, '#e9ebee', 0, 0.13, 0.29); smile(b, 0.2) },
+    torso: (b) => { b.box(0.18, 0.42, 0.04, '#fff', 0, 0.2, 0.18); b.box(0.66, 0.14, 0.4, '#ffd23f', 0, 0.2, 0, { rz: -0.7 }) },
+  },
   dario: {
     skin: '#f4cfb0', top: '#d9764f', legs: '#5a5148', shoes: '#ffffff',
     head: (b) => { cap(b, '#5a3a2a', 0.1); for (const [x, z] of [[-0.2, 0.18], [0, 0.22], [0.2, 0.18], [-0.12, -0.1], [0.14, -0.1]]) b.ball(0.15, '#5a3a2a', x, 0.64, z); glasses(b) },

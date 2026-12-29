@@ -20,6 +20,7 @@ const SHAPES: [number, number, number, number, string][] = [
   [LANDMARKS.bistro.x, LANDMARKS.bistro.z, 21, 10, '#b23a48'],
   [LANDMARKS.bia.x, LANDMARKS.bia.z, 25, 23, '#f1e6d2'],
   [LANDMARKS.iate.x, LANDMARKS.iate.z, 30, 8, '#ffffff'],
+  [LANDMARKS.nilo.x, LANDMARKS.nilo.z, 32, 22, '#8ec9e0'],
 ]
 
 interface Props {
@@ -66,6 +67,21 @@ export function CityMap({ world, story, span, className }: Props) {
       g.stroke()
 
       const crashed = s.phase !== 'livre'
+      if (!world.bubble.popped) {
+        // Fora da bolha, papel em branco.
+        const { x, z, r } = world.bubble.now
+        g.beginPath()
+        // Folga nas bordas: o mapa pequeno é girado.
+        g.rect(-w, -h, w * 3, h * 3)
+        g.arc(px(x), pz(z), Math.max(1, r * scale), 0, 7, true)
+        g.fillStyle = '#d3cee6'
+        g.fill('evenodd')
+        g.beginPath()
+        g.arc(px(x), pz(z), Math.max(1, r * scale), 0, 7)
+        g.lineWidth = 3
+        g.strokeStyle = '#ff5fa2'
+        g.stroke()
+      }
       const goal = story.runTarget() ?? world.target
       const pin = (id: TalkId, color: string, radius: number) => {
         const spot = talkSpot(id, crashed)
@@ -92,7 +108,7 @@ export function CityMap({ world, story, span, className }: Props) {
         }
       }
       for (const id of PLACES) if (story.hasNews(id)) pin(id, '#fff', 5.5)
-      for (const id of NPCS) pin(id, story.hasNews(id) ? '#ffcb2e' : CHARACTERS[id].color, story.hasNews(id) ? 6.5 : 4.5)
+      for (const id of NPCS) if (story.isOpen(id) && id !== story.script.hero) pin(id, story.hasNews(id) ? '#ffcb2e' : CHARACTERS[id].color, story.hasNews(id) ? 6.5 : 4.5)
       if (goal) pin(goal, '#ffcb2e', 6.5)
 
       g.save()

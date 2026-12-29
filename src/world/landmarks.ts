@@ -236,6 +236,7 @@ function bistro(site: Site) {
   solid(x, z, 21, 10, 7)
   // O touro-limão: monumento oficial da cidade.
   const [mx, mz] = [0, 33]
+  site.pivot(mx, mz)
   toy.cyl(4.6, 5, 1.4, '#cfc6b4', mx, 0.1, mz, 24).cyl(3.4, 3.8, 1, '#e6decd', mx, 1.5, mz, 24)
   const bull = new Builder()
   bull.add(new THREE.SphereGeometry(2, 20, 14).scale(1.45, 1, 1), '#ffc928').ball(0.5, '#ffc928', -2.9, 0, 0, 2)
@@ -273,6 +274,7 @@ function journal(site: Site) {
 function market(site: Site) {
   const { toy, solid } = site
   const stall = (x: number, z: number, a: string, goods: string[]) => {
+    toy.at(x, z)
     toy.box(5, 1.1, 2.2, '#c98a4b', x, 0.1, z).box(5.3, 0.16, 2.5, '#e2a765', x, 1.2, z)
     for (const sx of [-2.5, 2.5]) for (const sz of [-1.1, 1.1]) toy.box(0.14, 3.2, 0.14, '#8a5d3a', x + sx, 0.1, z + sz)
     toy.awning(5.8, 3.4, a, '#fff8ec', x, 3.2, z + 0.1)
@@ -287,6 +289,7 @@ function market(site: Site) {
     [-91, 33, '#6fd06b', ['#ff9d3c', '#ffe14d', '#c0392b']], [-79, 33, '#a78bfa', ['#8ee04e', '#4fa32a', '#ff4d3d']], [-67, 33, '#ffb23e', ['#7e57c2', '#ff4d3d', '#ffe14d']], [-55, 33, '#ff7a7a', ['#ffe14d', '#8ee04e', '#ff9d3c']],
   ]
   for (const [x, z, c, goods] of rows) stall(x, z, c, goods)
+  toy.at()
   toy.cyl(0.42, 0.3, 0.8, '#eafaff', -77.6, 1.36, 48.3, 12).cyl(0.36, 0.28, 0.55, '#ffe14d', -77.6, 1.38, 48.3, 12)
   // Varal de bandeirinhas
   for (let i = 0; i < 26; i++) {
@@ -365,6 +368,35 @@ function yacht(site: Site) {
   })
 }
 
+/** Banco do Palácio: colunas brancas de curva modernista e um espelho d'água. */
+function palace(site: Site) {
+  const { x, z } = LANDMARKS.nilo
+  const { toy, glow, solid } = site
+  toy.box(34, 0.5, 26, '#e9ebee', x, 0.1, z).box(27, 9, 17, '#2f5d73', x, 0.6, z + 1).box(33, 1.3, 24, '#ffffff', x, 9.6, z)
+  for (let i = -4; i <= 4; i++) {
+    for (const [k, w] of [[0, 1.5], [1, 0.9], [2, 0.5], [3, 0.5], [4, 0.9], [5, 1.5]]) toy.box(w, 1.55, w, '#ffffff', x + i * 3.7, 0.5 + k * 1.52, z - 11 + Math.abs(k - 2.5) * 0.3)
+  }
+  glow.box(5, 5, 0.2, '#fff0c9', x, 0.6, z - 7.6)
+  // Duas cúpulas: uma para guardar, outra para receber.
+  toy.add(new THREE.SphereGeometry(4.6, 20, 10, 0, Math.PI * 2, 0, Math.PI / 2), '#ffffff', x - 8, 10.8, z)
+  toy.add(new THREE.CylinderGeometry(5, 2.6, 3, 20), '#ffffff', x + 8, 12.3, z)
+  toy.box(14, 0.12, 5, '#6ec3d8', x, 0.62, z - 14.6)
+  const s = plate(site, 'BANCO DO PALÁCIO', x, 8.6, z - 12.15, 18, 1.7, { bg: '#ffffff', fg: '#2f5d73' })
+  s.rotation.y = Math.PI
+  solid(x, z + 0.5, 30, 21, 12)
+}
+
 export function buildLandmarks(site: Site) {
-  for (const build of [bank, couro, closed, fundo, nuvem, antro, central, urso, bistro, journal, market, helipad, yacht]) build(site)
+  const each: [(site: Site) => void, { x: number; z: number }][] = [
+    [bank, BANK], [couro, LANDMARKS.couro], [closed, LANDMARKS.sammy], [fundo, LANDMARKS.masa], [nuvem, LANDMARKS.leo], [antro, LANDMARKS.dario],
+    [central, LANDMARKS.geronimo], [urso, LANDMARKS.urso], [bistro, LANDMARKS.bistro], [journal, LANDMARKS.bia], [helipad, LANDMARKS.heliponto],
+    [yacht, LANDMARKS.iate], [palace, LANDMARKS.nilo],
+  ]
+  for (const [build, { x, z }] of each) {
+    site.pivot(x, z)
+    build(site)
+  }
+  // Cada barraca da feira brota sozinha.
+  site.pivot()
+  market(site)
 }

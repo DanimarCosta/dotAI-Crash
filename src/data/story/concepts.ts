@@ -77,4 +77,14 @@ export const CONCEPTS: Record<ConceptId, { term: string; plain: string; lemonade
     plain: 'Fundos investem o dinheiro de outras pessoas, como aposentados. É fácil ser corajoso assim.',
     lemonade: 'Apostei a mesada do meu irmão. Coragem minha, mesada dele.',
   },
+  precatorio: {
+    term: 'Precatório',
+    plain: 'Dívida que o governo perdeu na Justiça e vai pagar, em uma data incerta. Dá para comprar de quem cansou de esperar.',
+    lemonade: 'A prefeitura me deve cem copos. Vendo o recibo por trinta, porque estou com sede hoje.',
+  },
+  liquidacao: {
+    term: 'Liquidação de um banco',
+    plain: 'O Banco Central fecha as portas, vende o que existe e paga quem der, em uma ordem definida por lei.',
+    lemonade: 'Acabou a barraca. Vende-se o toldo, a jarra e os limões, e paga-se a fila até onde der.',
+  },
 }

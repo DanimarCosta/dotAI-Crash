@@ -23,5 +23,6 @@ export const CHARACTERS: Record<CharacterId, Character> = {
   geronimo: { name: 'Gerônimo Impressora', color: '#c3c8d2', role: 'Banco Central', wants: 'Documentos. Em três vias.' },
   bia: { name: 'Bia Furo', color: '#c9a3ff', role: 'Wall Street Meme Journal', wants: 'Três provas e um café.' },
   favorino: { name: 'Dr. Favorino', color: '#e5c07b', role: 'Consultor de relações', wants: 'Que você deva uma a ele.' },
+  nilo: { name: 'Nilo Palácio', color: '#8ec9e0', role: 'Banco do Palácio', wants: 'Crescer. Com o dinheiro de todo mundo.' },
   dario: { name: 'Dário Cautela', color: '#e0a48a', role: 'Antro Ético', wants: 'Fazer IA útil. Com 84 avisos.' },
 }
