@@ -7,6 +7,7 @@ import type { GameState } from '../engine/types'
 import { EndingArt } from './art/EndingArt'
 import { MuteButton } from './MuteButton'
 import { renderCover } from './newspaperPng'
+import { saveFile } from './saveFile'
 
 const DATE = new Intl.DateTimeFormat('pt-BR', { day: 'numeric', month: 'long', year: 'numeric' })
 
@@ -35,14 +36,7 @@ export function NewspaperEnding({ state, isRecord, onRestart }: { state: GameSta
     if (!art.current || download === 'busy') return
     setDownload('busy')
     try {
-      const blob = await renderCover({ text, stats, date, art: art.current })
-      const url = URL.createObjectURL(blob)
-      const link = document.createElement('a')
-      link.href = url
-      link.download = `dotai-${id}.png`
-      link.click()
-      setTimeout(() => URL.revokeObjectURL(url), 10_000)
-      sfx.buy()
+      if (await saveFile(`dotai-${id}.png`, await renderCover({ text, stats, date, art: art.current }))) sfx.buy()
       setDownload('idle')
     } catch {
       setDownload('error')

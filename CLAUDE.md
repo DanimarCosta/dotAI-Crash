@@ -76,6 +76,7 @@ fatos ou acusações sobre pessoas reais. O aviso de ficção da tela inicial (`
 - `components/story/StoryGame.tsx` monta uma sessão; partida nova remonta a cidade pela `key`.
 - `newspaperPng.ts` desenha a capa em Canvas (1080×1350) a partir de um SVG (arcade) ou foto do 3D (cidade).
   O SVG de `art/EndingArt.tsx` não pode depender de classes CSS nem das fontes do site.
+- `saveFile.ts` baixa a capa: link comum no site próprio, API da plataforma quando publicado no claude.ai.
 - Botões de ação rápida do arcade usam `usePress` (reage no toque). Itens em listas roláveis usam `onClick`.
 - Variantes de tela: `lg`, `short` (celular deitado) e `squat` (celular em pé e baixo), em `index.css`.
 

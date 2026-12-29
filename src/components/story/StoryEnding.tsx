@@ -10,6 +10,7 @@ import { holds } from '../../engine/story/story'
 import type { StoryEndingId, StoryState } from '../../engine/story/types'
 import { MuteButton } from '../MuteButton'
 import { renderCover } from '../newspaperPng'
+import { saveFile } from '../saveFile'
 
 const DATE = new Intl.DateTimeFormat('pt-BR', { day: 'numeric', month: 'long', year: 'numeric' })
 const ALL = Object.keys(STORY_ENDINGS) as StoryEndingId[]
@@ -40,13 +41,7 @@ export function StoryEnding({ state, photo, found, onRestart, onQuit }: { state:
     if (download === 'busy') return
     setDownload('busy')
     try {
-      const url = URL.createObjectURL(await renderCover({ text, stats, date, art: photo }))
-      const link = document.createElement('a')
-      link.href = url
-      link.download = `dotai-${id}.png`
-      link.click()
-      setTimeout(() => URL.revokeObjectURL(url), 10_000)
-      sfx.buy()
+      if (await saveFile(`dotai-${id}.png`, await renderCover({ text, stats, date, art: photo }))) sfx.buy()
       setDownload('idle')
     } catch {
       setDownload('error')
